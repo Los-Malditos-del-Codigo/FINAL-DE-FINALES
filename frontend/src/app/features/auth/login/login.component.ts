@@ -1,7 +1,7 @@
 import { Component, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 
 /**
@@ -467,6 +467,7 @@ export class LoginComponent implements OnDestroy {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   loginForm: FormGroup = this.fb.group({
     correo: ['', [Validators.required, Validators.email]],
@@ -474,7 +475,10 @@ export class LoginComponent implements OnDestroy {
   });
 
   cargando = false;
-  errorMensaje = '';
+  errorMensaje =
+    this.route.snapshot.queryParamMap.get('sesion') === 'expirada'
+      ? 'Tu sesión expiró. Inicia sesión nuevamente.'
+      : '';
   verPassword = false;
 
   private readonly hoy = new Date();

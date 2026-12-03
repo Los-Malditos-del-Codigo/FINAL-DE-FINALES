@@ -123,6 +123,8 @@
 │   │   │   │       └── ventas.component.ts
 │   │   │   └── shared
 │   │   │       ├── components
+│   │   │       │   ├── cambiar-password
+│   │   │       │   │   └── cambiar-password.component.ts
 │   │   │       │   ├── empty-state
 │   │   │       │   │   └── empty-state.component.ts
 │   │   │       │   ├── modal

@@ -43,10 +43,10 @@ type FiltroStock = 'todos' | 'agotados' | 'bajos' | 'saludables';
         @if (esPropietario()) {
           <div class="header-actions">
             <button type="button" class="btn btn-secondary" (click)="abrirCargaInicial()">
-              Carga inicial de existencias (HU-43)
+              Carga inicial de existencias
             </button>
             <button type="button" class="btn btn-primary" (click)="abrirCorreccionStock()">
-              Corregir stock físico (HU-41)
+              Corregir stock físico
             </button>
           </div>
         }
@@ -247,7 +247,7 @@ type FiltroStock = 'todos' | 'agotados' | 'bajos' | 'saludables';
                           type="button"
                           class="btn-row-action"
                           (click)="abrirCorreccionStock(item)"
-                          title="Corregir stock por conteo físico (HU-41)"
+                          title="Corregir stock por conteo físico"
                           aria-label="Corregir stock"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -268,7 +268,7 @@ type FiltroStock = 'todos' | 'agotados' | 'bajos' | 'saludables';
           <section class="operation-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
             <header class="modal-heading">
               <div>
-                <h2>Corregir stock por conteo físico (HU-41)</h2>
+                <h2>Corregir stock por conteo físico</h2>
                 <p>Ingresa la cantidad real contada en almacén; el sistema ajustará automáticamente la diferencia.</p>
               </div>
               <button type="button" class="icon-close" (click)="cerrarModales()">✕</button>
@@ -328,7 +328,7 @@ type FiltroStock = 'todos' | 'agotados' | 'bajos' | 'saludables';
           <section class="operation-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
             <header class="modal-heading">
               <div>
-                <h2>Carga inicial de existencias (HU-43)</h2>
+                <h2>Carga inicial de existencias</h2>
                 <p>Registra el inventario físico inicial de un producto para arrancar operaciones con cantidades reales.</p>
               </div>
               <button type="button" class="icon-close" (click)="cerrarModales()">✕</button>
@@ -932,7 +932,7 @@ export class StockPanelComponent implements OnInit {
           costoUnitario: this.costoInicial() > 0 ? this.costoInicial() : null,
           proveedor: null,
           motivo: 'Carga inicial de existencias',
-          observaciones: this.motivoAjuste().trim() || 'Carga inicial de existencias (HU-43)',
+          observaciones: this.motivoAjuste().trim() || 'Carga inicial de existencias',
         })
       );
       this.cerrarModales();

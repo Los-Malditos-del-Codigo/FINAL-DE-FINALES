@@ -164,7 +164,7 @@ interface CompraVista {
             <button class="btn btn-secondary add-line" type="button" (click)="agregarLineaCompra()"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Agregar</button>
           </div>
           <div class="lines-table-wrap"><table class="data-table compact-table"><thead><tr><th>PRODUCTO</th><th>CANT.</th><th class="text-right">COSTO</th><th class="text-right">IMPORTE</th><th></th></tr></thead><tbody>@for (line of lineasCompra(); track line.productoId) {<tr><td>{{ line.codigo }} · {{ line.producto }}</td><td>{{ line.cantidad }}</td><td class="text-right">{{ line.costoUnitario | currency:'PEN':'symbol':'1.2-2' }}</td><td class="text-right">{{ line.cantidad * line.costoUnitario | currency:'PEN':'symbol':'1.2-2' }}</td><td><button class="btn-action text-danger" type="button" aria-label="Quitar producto" (click)="quitarLineaCompra(line.productoId)">Quitar</button></td></tr>} @empty {<tr><td colspan="5" class="empty-cell">Agrega productos a la orden.</td></tr>}</tbody></table></div>
-          <div class="attachment-box"><label for="purchase-documents">Documentos de sustento (Factura / Guía de remisión - HU-48)</label><input id="purchase-documents" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" (change)="cargarDocumentos($event)" /><p>PDF, imágenes u Office. Máximo 1 MB por archivo.</p>@if (documentos().length) {<ul>@for (doc of documentos(); track doc.nombre) {<li>{{ doc.nombre }} <button class="btn-action text-danger" type="button" (click)="quitarDocumento(doc.nombre)">Quitar</button></li>}</ul>}</div>
+          <div class="attachment-box"><label for="purchase-documents">Documentos de sustento (Factura / Guía de remisión)</label><input id="purchase-documents" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" (change)="cargarDocumentos($event)" /><p>PDF, imágenes u Office. Máximo 1 MB por archivo.</p>@if (documentos().length) {<ul>@for (doc of documentos(); track doc.nombre) {<li>{{ doc.nombre }} <button class="btn-action text-danger" type="button" (click)="quitarDocumento(doc.nombre)">Quitar</button></li>}</ul>}</div>
           <footer class="modal-actions purchase-footer"><strong>Total de orden <span>{{ totalBorradorCompra | currency:'PEN':'symbol':'1.2-2' }}</span></strong><div><button type="button" class="btn btn-secondary" (click)="cerrarModales()">Cancelar</button><button type="button" class="btn btn-primary" [disabled]="guardando() || !proveedorSeleccionado() || !lineasCompra().length" (click)="guardarCompra()">{{ guardando() ? 'Guardando…' : 'Registrar orden' }}</button></div></footer>
         </section>
       </div>
@@ -176,7 +176,7 @@ interface CompraVista {
           <header class="modal-heading">
             <div>
               <h2>Factura o guía de compra · {{ compraSustentoSeleccionada()?.id }}</h2>
-              <p>Adjunta, descarga o revisa los documentos de sustento de esta orden de compra (HU-48).</p>
+              <p>Adjunta, descarga o revisa los documentos de sustento de esta orden de compra.</p>
             </div>
             <button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()">✕</button>
           </header>

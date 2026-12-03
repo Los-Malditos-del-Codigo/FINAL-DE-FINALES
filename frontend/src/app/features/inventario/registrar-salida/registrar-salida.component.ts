@@ -1,11 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductoService } from '../../../core/services/producto.service';
 import { InventarioService } from '../../../core/services/inventario.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { Producto } from '../../../core/models/producto.model';
 import { Inventario } from '../../../core/models/inventario.model';
+
+/** Motivos que alteran el stock base: reservados al Propietario (control de acceso por rol). */
+const MOTIVOS_SOLO_PROPIETARIO = ['Ajuste de inventario'];
 
 @Component({
   selector: 'app-registrar-salida',
@@ -148,7 +152,9 @@ import { Inventario } from '../../../core/models/inventario.model';
                 <option value="Venta">Venta directa al cliente</option>
                 <option value="Uso en servicio de taller">Uso en servicio de taller / instalación</option>
                 <option value="Merma o daño">Merma, rotura o daño en manipulación</option>
-                <option value="Ajuste de inventario">Ajuste de inventario (auditoría física)</option>
+                @if (esPropietario()) {
+                  <option value="Ajuste de inventario">Ajuste de inventario (auditoría física)</option>
+                }
                 <option value="Otro">Otro (especificar abajo)</option>
               </select>
               @if (esInvalido('motivo')) {
@@ -340,6 +346,8 @@ import { Inventario } from '../../../core/models/inventario.model';
 })
 export class RegistrarSalidaComponent implements OnInit {
   private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  readonly esPropietario = computed(() => this.authService.rol()?.nombre === 'propietario');
   private productoService = inject(ProductoService);
   private inventarioService = inject(InventarioService);
   private route = inject(ActivatedRoute);
@@ -419,6 +427,11 @@ export class RegistrarSalidaComponent implements OnInit {
     }
 
     const val = this.salidaForm.value;
+
+    if (!this.esPropietario() && MOTIVOS_SOLO_PROPIETARIO.includes(val.motivo)) {
+      this.errorMensaje = 'Solo el propietario puede registrar ajustes o cargas iniciales de inventario.';
+      return;
+    }
 
     let motivoFinal = val.motivo;
     if (motivoFinal === 'Otro') {

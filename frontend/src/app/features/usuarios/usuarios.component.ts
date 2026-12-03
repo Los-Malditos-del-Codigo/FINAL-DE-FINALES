@@ -16,10 +16,9 @@ import { RolUsuario, UsuarioSistema, UsuariosService } from '../../core/services
       <header class="page-header">
         <div>
           <h1 class="page-title">Gestión de personal y usuarios</h1>
-          <p class="page-subtitle">Administra las cuentas del personal, sus roles de acceso y estado activo en el sistema (HU-32, HU-33, HU-34, HU-35).</p>
+          <p class="page-subtitle">Administra las cuentas del personal, sus roles de acceso y estado activo en el sistema.</p>
         </div>
         <div class="header-actions">
-          <button type="button" class="btn btn-secondary" (click)="abrirModalPassword()">Cambiar mi contraseña</button>
           <button type="button" class="btn btn-primary" (click)="abrirModalUsuario()">+ Registrar personal</button>
         </div>
       </header>
@@ -201,42 +200,6 @@ import { RolUsuario, UsuarioSistema, UsuariosService } from '../../core/services
       </div>
     }
 
-    <!-- Modal: Cambiar mi contraseña (HU-35) -->
-    @if (modalPassword()) {
-      <div class="modal-backdrop" (click)="cerrarModales()">
-        <section class="operation-modal narrow-modal" role="dialog" aria-modal="true" aria-labelledby="pwd-modal-title" (click)="$event.stopPropagation()">
-          <header class="modal-heading">
-            <div>
-              <h2 id="pwd-modal-title">Cambiar mi contraseña</h2>
-              <p>Actualiza la clave de acceso de tu cuenta ({{ authService.perfil()?.email }}).</p>
-            </div>
-            <button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()">✕</button>
-          </header>
-
-          <form [formGroup]="passwordForm" (ngSubmit)="guardarPassword()">
-            <div class="form-group">
-              <label for="pwd-current">Contraseña actual <i>*</i></label>
-              <input id="pwd-current" type="password" class="form-control" formControlName="passwordActual" placeholder="Ingresa tu contraseña actual" />
-            </div>
-            <div class="form-group">
-              <label for="pwd-new">Nueva contraseña <i>*</i></label>
-              <input id="pwd-new" type="password" class="form-control" formControlName="passwordNueva" placeholder="Mínimo 6 caracteres" />
-            </div>
-            <div class="form-group">
-              <label for="pwd-confirm">Confirmar nueva contraseña <i>*</i></label>
-              <input id="pwd-confirm" type="password" class="form-control" formControlName="confirmarPassword" placeholder="Repite la nueva contraseña" />
-            </div>
-
-            <footer class="modal-actions">
-              <button type="button" class="btn btn-secondary" (click)="cerrarModales()">Cancelar</button>
-              <button type="submit" class="btn btn-primary" [disabled]="guardando() || passwordForm.invalid">
-                {{ guardando() ? 'Actualizando…' : 'Actualizar contraseña' }}
-              </button>
-            </footer>
-          </form>
-        </section>
-      </div>
-    }
   `,
   styles: [`
     .users-page { max-width: 1360px; margin: 0 auto; }
@@ -299,7 +262,6 @@ export class UsuariosComponent implements OnInit {
   readonly usuarios = signal<UsuarioSistema[]>([]);
   readonly roles = signal<RolUsuario[]>([]);
   readonly modalUsuario = signal(false);
-  readonly modalPassword = signal(false);
   readonly textoBusqueda = signal('');
   readonly busqueda = signal('');
   readonly filtroRol = signal('');
@@ -325,21 +287,12 @@ export class UsuariosComponent implements OnInit {
     password: [''],
   });
 
-  readonly passwordForm = this.fb.nonNullable.group({
-    passwordActual: ['', [Validators.required]],
-    passwordNueva: ['', [Validators.required, Validators.minLength(6)]],
-    confirmarPassword: ['', [Validators.required, Validators.minLength(6)]],
-  });
-
   ngOnInit(): void {
     this.cargarDatos();
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (params.get('nuevo') === '1') {
         this.router.navigate([], { relativeTo: this.route, queryParams: { nuevo: null }, queryParamsHandling: 'merge', replaceUrl: true });
         this.abrirModalUsuario();
-      } else if (params.get('password') === '1') {
-        this.router.navigate([], { relativeTo: this.route, queryParams: { password: null }, queryParamsHandling: 'merge', replaceUrl: true });
-        this.abrirModalPassword();
       }
     });
   }
@@ -422,14 +375,8 @@ export class UsuariosComponent implements OnInit {
     this.modalUsuario.set(true);
   }
 
-  abrirModalPassword(): void {
-    this.passwordForm.reset({ passwordActual: '', passwordNueva: '', confirmarPassword: '' });
-    this.modalPassword.set(true);
-  }
-
   cerrarModales(): void {
     this.modalUsuario.set(false);
-    this.modalPassword.set(false);
   }
 
   async alCambiarDni(event: Event): Promise<void> {
@@ -513,29 +460,6 @@ export class UsuariosComponent implements OnInit {
         this.notificar(`Cuenta de ${u.nombres} ${actualizado.activo ? 'activada' : 'desactivada'}.`);
       },
       error: (err) => this.notificar(err?.error?.mensaje || 'No se pudo cambiar el estado del trabajador.', true),
-    });
-  }
-
-  guardarPassword(): void {
-    if (this.passwordForm.invalid) return;
-    const { passwordActual, passwordNueva, confirmarPassword } = this.passwordForm.getRawValue();
-    if (passwordNueva !== confirmarPassword) {
-      this.notificar('La nueva contraseña y su confirmación no coinciden.', true);
-      return;
-    }
-    const id = this.authService.perfil()?.id;
-    if (!id) return;
-    this.guardando.set(true);
-    this.usuariosApi.cambiarPassword(id, passwordActual, passwordNueva).subscribe({
-      next: () => {
-        this.guardando.set(false);
-        this.modalPassword.set(false);
-        this.notificar('Tu contraseña ha sido actualizada correctamente.');
-      },
-      error: (err) => {
-        this.guardando.set(false);
-        this.notificar(err?.error?.mensaje || err?.error?.message || 'No se pudo cambiar la contraseña.', true);
-      },
     });
   }
 

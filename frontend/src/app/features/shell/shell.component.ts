@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AlertasService } from '../../core/services/alertas.service';
 import { ToastAlertasComponent } from '../../shared/components/toast/toast.component';
+import { CambiarPasswordComponent } from '../../shared/components/cambiar-password/cambiar-password.component';
 
 type IconoNav =
   | 'box' | 'warehouse' | 'cart' | 'truck' | 'receipt' | 'wrench' | 'chart' | 'bell'
@@ -214,7 +215,6 @@ const NAVEGACION: GrupoNav[] = [
         operaciones: [
           { etiqueta: 'Personal registrado', ruta: '/usuarios', icono: 'users', porDefecto: true },
           { etiqueta: 'Registrar personal', ruta: '/usuarios', query: { nuevo: '1' }, icono: 'plus', accion: true },
-          { etiqueta: 'Cambiar mi contraseña', ruta: '/usuarios', query: { password: '1' }, icono: 'key', accion: true },
         ],
       },
     ],
@@ -224,7 +224,7 @@ const NAVEGACION: GrupoNav[] = [
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, ToastAlertasComponent],
+  imports: [CommonModule, RouterOutlet, RouterLink, ToastAlertasComponent, CambiarPasswordComponent],
   template: `
     <ng-template #icono let-nombre>
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -304,6 +304,9 @@ const NAVEGACION: GrupoNav[] = [
               <span class="user-name">{{ authService.perfil()?.nombres }} {{ authService.perfil()?.apellidos }}</span>
               <span class="user-role">{{ authService.rol()?.nombre === 'propietario' ? 'Propietario' : 'Personal' }}</span>
             </div>
+            <button type="button" class="btn-logout btn-password" (click)="modalPassword.set(true)" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"></circle><path d="m10.7 12.3 9.8-9.8"></path><path d="m16 7 3 3"></path><path d="m19 4 2 2"></path></svg>
+            </button>
             <button type="button" class="btn-logout" (click)="cerrarSesion()" title="Cerrar sesión" aria-label="Cerrar sesión">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>
             </button>
@@ -312,6 +315,8 @@ const NAVEGACION: GrupoNav[] = [
       </aside>
 
       <div class="sidebar-backdrop" (click)="menuMovil.set(false)" aria-hidden="true"></div>
+
+      <app-cambiar-password [abierto]="modalPassword()" (cerrado)="modalPassword.set(false)" />
 
       <div class="app-main">
         <!-- Barra superior -->
@@ -671,6 +676,7 @@ const NAVEGACION: GrupoNav[] = [
 
       svg { width: 17px; height: 17px; }
       &:hover { background: rgba(240, 68, 56, 0.16); color: #FDA29B; }
+      &.btn-password:hover { background: rgba(255, 255, 255, 0.1); color: #FFFFFF; }
     }
 
     .sidebar-backdrop { display: none; }
@@ -962,6 +968,7 @@ export class ShellComponent {
 
   readonly menuAlertasAbierto = signal(false);
   readonly menuMovil = signal(false);
+  readonly modalPassword = signal(false);
   private readonly url = signal(this.router.url);
   private readonly abiertos = signal<Set<string>>(new Set());
 

@@ -1,0 +1,893 @@
+@startuml
+' ==============================================================================
+' ARQUITECTURA DE SISTEMA DE SOFTWARE - SERVILLANTAS RV (OMG UML 2.5)
+' Reconstrucción exacta de arquiTIC.svg:
+'   - CERO nubes (cloud eliminado -> reemplazado por node / component UML 2.5)
+'   - Todos los paquetes y archivos .java individuales + dependencias internas (..>)
+'   - Incluye nuevos DTOs de usuarios (ActualizarPerfilRequest, CambiarPasswordRequest),
+'     módulos Frontend Angular (.ts) e integración externa RENIEC/SUNAT (apiperu.dev)
+' ==============================================================================
+
+title Servillantas RV - Arquitectura de Sistema de Software (OMG UML 2.5 · Sin Nubes)
+top to bottom direction
+skinparam componentStyle uml2
+skinparam packageStyle Frame
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundCorner 6
+
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #34373A
+  FontColor #202124
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #34373A
+  FontColor #202124
+  FontStyle bold
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #34373A
+  FontColor #202124
+}
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #34373A
+  FontColor #202124
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #34373A
+  FontColor #202124
+}
+skinparam arrow {
+  Color #41454A
+  FontColor #41454A
+  FontSize 11
+}
+
+' ==============================================================================
+' ACTORES
+' ==============================================================================
+actor "Propietario" as Propietario
+actor "Personal" as Personal
+
+' ==============================================================================
+' 1. CAPA DE PRESENTACIÓN
+' ==============================================================================
+package "1. Capa de presentación" as Presentacion {
+  component "«Frontend»\nSPA Servillantas RV\nAngular 19 · Router · HttpClient\nNavegación, gestión y tablero" as SPA {
+    package "core (guards, interceptors, services, models)" as fe_core {
+      artifact "auth.guard.ts (authGuard, propietarioGuard)" as fe_guard
+      artifact "auth.interceptor.ts" as fe_interceptor
+      artifact "auth.service.ts" as fe_auth_srv
+      artifact "usuarios.service.ts" as fe_usr_srv
+      artifact "reniec.service.ts" as fe_reniec_srv
+      artifact "producto.service.ts · catalogo.service.ts" as fe_prod_srv
+      artifact "inventario.service.ts" as fe_inv_srv
+      artifact "compra.service.ts · proveedor.service.ts" as fe_comp_srv
+      artifact "venta.service.ts · servicio.service.ts · tipo-servicio.service.ts" as fe_oper_srv
+      artifact "alertas.service.ts · asistente-ia.service.ts" as fe_ia_srv
+      artifact "excel-export.service.ts · boleta-print.service.ts" as fe_exp_srv
+    }
+    package "features (vistas y componentes)" as fe_features {
+      artifact "login.component.ts · shell.component.ts" as fe_login_shell
+      artifact "dashboard.component.ts (HU-29)" as fe_dash
+      artifact "usuarios.component.ts (HU-32..35)" as fe_usuarios
+      artifact "productos-list · producto-wizard · catalogos-admin" as fe_productos
+      artifact "stock-panel (HU-41, HU-43) · registrar-entrada · registrar-salida · movimientos-historial" as fe_inventario
+      artifact "compras.component.ts (HU-48) · proveedores.component.ts" as fe_compras
+      artifact "ventas.component.ts (HU-51) · taller.component.ts" as fe_operaciones
+      artifact "alertas.component.ts · reportes.component.ts (HU-25) · asistente-ia.component.ts" as fe_analitica
+    }
+    fe_features ..> fe_core
+  }
+
+  component "«Web Server»\nEntrega de la SPA\nNginx en Compose (4200 → 80)" as Nginx {
+    artifact "Dockerfile · nginx.conf · proxy.conf.json" as nginx_conf
+  }
+}
+
+' ==============================================================================
+' 2. CAPA DE ACCESO
+' ==============================================================================
+package "2. Capa de acceso" as Acceso {
+  component "«Gateway» «Reactive»\nms-api-gateway · 8080" as Gateway {
+    note "Spring Cloud Gateway / WebFlux\nEnrutamiento HTTP por URI configurada" as Gateway_funcion
+    component "MsApiGatewayApplication.java" as ms_api_gateway_java_0
+    package "config" as ms_api_gateway_pkg_1 {
+      artifact "SecurityConfig.java" as ms_api_gateway_java_1
+      artifact "UsuarioHeaderFilter.java" as ms_api_gateway_java_2
+    }
+    package "src/main/resources" as ms_api_gateway_Recursos {
+      artifact "application.yaml" as ms_api_gateway_config_0
+    }
+  }
+}
+
+' ==============================================================================
+' 4. CAPA DE REPORTES
+' ==============================================================================
+package "4. Capa de reportes" as Reportes {
+  component "«UI»\nVista de reportes Angular\nConsulta y agrega datos operativos" as Vista
+  artifact "CSV y Excel (.xlsx)" as Exportacion
+  artifact "Vista imprimible\ndel reporte" as Impresion
+  artifact "PDF guardado desde\nel diálogo del navegador" as PDF
+
+  component "«Microservice»\nms-reportes · 8088" as Registro {
+    note "Registro y consulta de metadatos por usuario" as Registro_funcion
+    component "ReportesApplication.java" as ms_reportes_java_0
+    package "src/main/resources" as ms_reportes_Recursos {
+      artifact "application.yml" as ms_reportes_config_0
+    }
+    package "config" as ms_reportes_pkg_1 {
+      artifact "CorrelationFilter.java" as ms_reportes_java_1
+      artifact "CorsConfig.java" as ms_reportes_java_2
+      artifact "UsuarioActualProvider.java" as ms_reportes_java_3
+    }
+    package "controller" as ms_reportes_pkg_2 {
+      artifact "ReportesController.java" as ms_reportes_java_4
+    }
+    package "domain" as ms_reportes_pkg_3 {
+      artifact "Reporte.java" as ms_reportes_java_5
+    }
+    package "dto" as ms_reportes_pkg_4 {
+      artifact "CrearReporteRequestDto.java" as ms_reportes_java_6
+      artifact "PageResponseDto.java" as ms_reportes_java_7
+      artifact "ReporteDto.java" as ms_reportes_java_8
+    }
+    package "exception" as ms_reportes_pkg_5 {
+      artifact "AccesoDenegadoException.java" as ms_reportes_java_9
+      artifact "BaseApiException.java" as ms_reportes_java_10
+      artifact "GlobalExceptionHandler.java" as ms_reportes_java_11
+      artifact "RecursoNoEncontradoException.java" as ms_reportes_java_12
+      artifact "ValidacionException.java" as ms_reportes_java_13
+    }
+    package "repository" as ms_reportes_pkg_6 {
+      artifact "ReporteRepository.java" as ms_reportes_java_14
+    }
+    package "service" as ms_reportes_pkg_7 {
+      artifact "ReportesService.java" as ms_reportes_java_15
+    }
+
+    ms_reportes_pkg_2 ..> ms_reportes_pkg_1
+    ms_reportes_pkg_2 ..> ms_reportes_pkg_4
+    ms_reportes_pkg_2 ..> ms_reportes_pkg_7
+    ms_reportes_pkg_6 ..> ms_reportes_pkg_3
+    ms_reportes_pkg_7 ..> ms_reportes_pkg_3
+    ms_reportes_pkg_7 ..> ms_reportes_pkg_4
+    ms_reportes_pkg_7 ..> ms_reportes_pkg_5
+    ms_reportes_pkg_7 ..> ms_reportes_pkg_6
+  }
+}
+
+' ==============================================================================
+' 5. SERVICIOS EXTERNOS, NODOS DE DESPLIEGUE Y PERSISTENCIA (SIN NUBES - UML 2.5)
+' ==============================================================================
+package "5. Nodos de despliegue, servicios externos y persistencia (UML 2.5)" as Persistencia {
+  node "«ExecutionEnvironment»\nNodo Hosting Estático Vercel" as NodoVercel {
+    component "«External Service»\nVercel\nHosting configurado para la SPA" as Vercel {
+      artifact "vercel.json" as art_vercel
+    }
+  }
+
+  node "«ExecutionEnvironment»\nNodo Conector Edge TLS" as NodoTunnel {
+    component "«External Service»\nCloudflare Tunnel\nURL HTTPS en el entorno de producción" as Tunnel {
+      artifact "cloudflared.exe · start-tunnel.ps1" as art_tunnel
+    }
+  }
+
+  node "«DBMS»\nNodo Servidor RDBMS PostgreSQL 16 / Supabase" as NodoPostgres {
+    component "«Database»\nPostgreSQL 16 · Compose / Supabase\nservillantas_db · 5432 / 6543" as PostgreSQL {
+      artifact "Volumen postgres-data (23 tablas JPA)" as art_pgdata
+    }
+  }
+
+  node "«ExternalNode»\nNodo Google AI Platform" as NodoGemini {
+    component "«External AI»\nGoogle Gemini API\nv1beta · generateContent" as Gemini
+  }
+
+  node "«ExternalNode»\nNodo Padrón Oficial ApiPeru (apiperu.dev)" as NodoReniec {
+    component "«External API»\nAPI RENIEC / SUNAT\n/api/dni · /api/ruc" as ReniecAPI
+  }
+}
+
+' ==============================================================================
+' 6. COMUNICACIÓN OPERATIVA
+' ==============================================================================
+package "6. Modelo de comunicación operativa" as TiempoReal {
+  note "Actualización operativa por consultas y acciones REST.\nLa simulación de alertas cada 45 s requiere useMocks,\ndesactivado en los entornos versionados.\nEl código carece de un canal push implementado." as NotaTiempoReal
+}
+
+' ==============================================================================
+' 7. SEGURIDAD Y SERVICIOS TRANSVERSALES
+' ==============================================================================
+package "7. Seguridad y servicios transversales" as Transversal {
+  component "«Security»\nSpring Security en el Gateway\nJWT Bearer, roles (PROPIETARIO / PERSONAL), CORS y cabeceras\nPropagación de identidad al backend" as Seguridad
+
+  component "«Backend»\nms-config-server · 8888" as Config {
+    note "Spring Cloud Config · perfil native\nYAML empaquetados en classpath:/config" as Config_funcion
+    component "ConfigServerApplication.java" as ms_config_server_java_0
+    package "src/main/resources" as ms_config_server_Recursos {
+      artifact "application.yml" as ms_config_server_config_0
+      artifact "config/application.yml" as ms_config_server_config_1
+      artifact "config/ms-alertas-notificaciones.yml" as ms_config_server_config_2
+      artifact "config/ms-api-gateway.yml" as ms_config_server_config_3
+      artifact "config/ms-asistente-ia.yml" as ms_config_server_config_4
+      artifact "config/ms-autenticacion-usuarios.yml" as ms_config_server_config_5
+      artifact "config/ms-compras.yml" as ms_config_server_config_6
+      artifact "config/ms-reportes.yml" as ms_config_server_config_7
+      artifact "config/ms-servicios.yml" as ms_config_server_config_8
+      artifact "config/ms-ventas.yml" as ms_config_server_config_9
+      artifact "config/msvc-inventario.yml" as ms_config_server_config_10
+      artifact "config/msvc-producto.yml" as ms_config_server_config_11
+    }
+  }
+
+  component "«Backend»\nms-eureka-server · 8761" as Eureka {
+    note "Netflix Eureka · registro de servicios" as Eureka_funcion
+    component "EurekaServerApplication.java" as ms_eureka_server_java_0
+    package "src/main/resources" as ms_eureka_server_Recursos {
+      artifact "application.yml" as ms_eureka_server_config_0
+    }
+  }
+
+  note "Clientes de Config y Eureka: Gateway,\nreportes, alertas y asistente." as Config_nota
+  Config .. Config_nota
+}
+
+' ==============================================================================
+' 3. CAPA DE MICROSERVICIOS
+' ==============================================================================
+package "3. Capa de microservicios" as Negocio {
+  package "Servicios de dominio · Spring Boot / Spring MVC" as Dominio {
+
+    ' --------------------------------------------------------------------------
+    ' ms-productos · 8082
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-productos · 8082" as Productos {
+      note "Productos, marcas, categorías y unidades" as Productos_funcion
+      component "MsvcProductoApplication.java" as ms_productos_java_0
+      package "src/main/resources" as ms_productos_Recursos {
+        artifact "application.yaml" as ms_productos_config_0
+      }
+      package "config" as ms_productos_pkg_config {
+        artifact "DataInitializer.java" as ms_productos_java_1
+      }
+      package "controller" as ms_productos_pkg_controller {
+        artifact "CategoriaController.java" as ms_productos_java_2
+        artifact "MarcaController.java" as ms_productos_java_3
+        artifact "ProductoController.java" as ms_productos_java_4
+        artifact "UnidadMedidaController.java" as ms_productos_java_5
+      }
+      package "dto.categoria" as ms_productos_pkg_dto_cat {
+        artifact "CategoriaRequest.java" as ms_productos_java_6
+        artifact "CategoriaResponse.java" as ms_productos_java_7
+      }
+      package "dto.marca" as ms_productos_pkg_dto_marca {
+        artifact "MarcaRequest.java" as ms_productos_java_8
+        artifact "MarcaResponse.java" as ms_productos_java_9
+      }
+      package "dto.producto" as ms_productos_pkg_dto_prod {
+        artifact "ProductoRequest.java" as ms_productos_java_10
+        artifact "ProductoResponse.java" as ms_productos_java_11
+      }
+      package "dto.unidadmedida" as ms_productos_pkg_dto_um {
+        artifact "UnidadMedidaRequest.java" as ms_productos_java_12
+        artifact "UnidadMedidaResponse.java" as ms_productos_java_13
+      }
+      package "entity" as ms_productos_pkg_entity {
+        artifact "Categoria.java" as ms_productos_java_14
+        artifact "Marca.java" as ms_productos_java_15
+        artifact "Producto.java" as ms_productos_java_16
+        artifact "UnidadMedida.java" as ms_productos_java_17
+      }
+      package "exception" as ms_productos_pkg_exception {
+        artifact "BadRequestException.java" as ms_productos_java_18
+        artifact "GlobalExceptionHandler.java" as ms_productos_java_19
+        artifact "ResourceNotFoundException.java" as ms_productos_java_20
+      }
+      package "mapper" as ms_productos_pkg_mapper {
+        artifact "CategoriaMapper.java" as ms_productos_java_21
+        artifact "MarcaMapper.java" as ms_productos_java_22
+        artifact "ProductoMapper.java" as ms_productos_java_23
+        artifact "UnidadMedidaMapper.java" as ms_productos_java_24
+      }
+      package "repository" as ms_productos_pkg_repository {
+        artifact "CategoriaRepository.java" as ms_productos_java_25
+        artifact "MarcaRepository.java" as ms_productos_java_26
+        artifact "ProductoRepository.java" as ms_productos_java_27
+        artifact "UnidadMedidaRepository.java" as ms_productos_java_28
+      }
+      package "service" as ms_productos_pkg_service {
+        artifact "CategoriaService.java" as ms_productos_java_29
+        artifact "MarcaService.java" as ms_productos_java_30
+        artifact "ProductoService.java" as ms_productos_java_31
+        artifact "UnidadMedidaService.java" as ms_productos_java_32
+      }
+      package "service.impservice" as ms_productos_pkg_service_impl {
+        artifact "CategoriaServiceImpl.java" as ms_productos_java_33
+        artifact "MarcaServiceImpl.java" as ms_productos_java_34
+        artifact "ProductoServiceImpl.java" as ms_productos_java_35
+        artifact "UnidadMedidaServiceImpl.java" as ms_productos_java_36
+      }
+
+      ms_productos_pkg_config ..> ms_productos_pkg_entity
+      ms_productos_pkg_config ..> ms_productos_pkg_repository
+      ms_productos_pkg_controller ..> ms_productos_pkg_dto_cat
+      ms_productos_pkg_controller ..> ms_productos_pkg_dto_marca
+      ms_productos_pkg_controller ..> ms_productos_pkg_dto_prod
+      ms_productos_pkg_controller ..> ms_productos_pkg_dto_um
+      ms_productos_pkg_controller ..> ms_productos_pkg_service
+      ms_productos_pkg_mapper ..> ms_productos_pkg_dto_cat
+      ms_productos_pkg_mapper ..> ms_productos_pkg_dto_marca
+      ms_productos_pkg_mapper ..> ms_productos_pkg_dto_prod
+      ms_productos_pkg_mapper ..> ms_productos_pkg_dto_um
+      ms_productos_pkg_mapper ..> ms_productos_pkg_entity
+      ms_productos_pkg_repository ..> ms_productos_pkg_entity
+      ms_productos_pkg_service_impl ..> ms_productos_pkg_service
+      ms_productos_pkg_service_impl ..> ms_productos_pkg_repository
+      ms_productos_pkg_service_impl ..> ms_productos_pkg_mapper
+      ms_productos_pkg_service_impl ..> ms_productos_pkg_exception
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-ventas · 8085
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-ventas · 8085" as Ventas {
+      note "Ventas, detalle y anulación" as Ventas_funcion
+      component "VentasApplication.java" as ms_ventas_java_0
+      package "src/main/resources" as ms_ventas_Recursos {
+        artifact "application.yml" as ms_ventas_config_0
+      }
+      package "client" as ms_ventas_pkg_client {
+        artifact "InventarioClient.java" as ms_ventas_java_1
+        artifact "MovimientoInventarioRequest.java" as ms_ventas_java_2
+        artifact "RestInventarioClient.java" as ms_ventas_java_3
+        artifact "StubInventarioClient.java" as ms_ventas_java_4
+      }
+      package "config" as ms_ventas_pkg_config {
+        artifact "CorrelationFilter.java" as ms_ventas_java_5
+        artifact "CorsConfig.java" as ms_ventas_java_6
+        artifact "UsuarioActualProvider.java" as ms_ventas_java_7
+      }
+      package "controller" as ms_ventas_pkg_controller {
+        artifact "VentasController.java" as ms_ventas_java_8
+      }
+      package "domain" as ms_ventas_pkg_domain {
+        artifact "DetalleVenta.java" as ms_ventas_java_9
+        artifact "Venta.java" as ms_ventas_java_10
+        artifact "VentaEstado.java" as ms_ventas_java_11
+      }
+      package "dto" as ms_ventas_pkg_dto {
+        artifact "AnularVentaRequestDto.java" as ms_ventas_java_12
+        artifact "CrearVentaItemDto.java" as ms_ventas_java_13
+        artifact "CrearVentaRequestDto.java" as ms_ventas_java_14
+        artifact "DetalleVentaDto.java" as ms_ventas_java_15
+        artifact "PageResponseDto.java" as ms_ventas_java_16
+        artifact "VentaDetalleDto.java" as ms_ventas_java_17
+        artifact "VentaResumenDto.java" as ms_ventas_java_18
+      }
+      package "exception" as ms_ventas_pkg_exception {
+        artifact "BaseApiException.java" as ms_ventas_java_19
+        artifact "GlobalExceptionHandler.java" as ms_ventas_java_20
+        artifact "IdempotencyConflictException.java" as ms_ventas_java_21
+        artifact "InventarioNoDisponibleException.java" as ms_ventas_java_22
+        artifact "RecursoNoEncontradoException.java" as ms_ventas_java_23
+        artifact "StockInsuficienteException.java" as ms_ventas_java_24
+        artifact "ValidacionException.java" as ms_ventas_java_25
+      }
+      package "repository" as ms_ventas_pkg_repository {
+        artifact "DetalleVentaRepository.java" as ms_ventas_java_26
+        artifact "VentaRepository.java" as ms_ventas_java_27
+      }
+      package "service" as ms_ventas_pkg_service {
+        artifact "VentasService.java" as ms_ventas_java_28
+      }
+
+      ms_ventas_pkg_client ..> ms_ventas_pkg_config
+      ms_ventas_pkg_client ..> ms_ventas_pkg_exception
+      ms_ventas_pkg_controller ..> ms_ventas_pkg_config
+      ms_ventas_pkg_controller ..> ms_ventas_pkg_dto
+      ms_ventas_pkg_controller ..> ms_ventas_pkg_service
+      ms_ventas_pkg_repository ..> ms_ventas_pkg_domain
+      ms_ventas_pkg_service ..> ms_ventas_pkg_client
+      ms_ventas_pkg_service ..> ms_ventas_pkg_domain
+      ms_ventas_pkg_service ..> ms_ventas_pkg_dto
+      ms_ventas_pkg_service ..> ms_ventas_pkg_exception
+      ms_ventas_pkg_service ..> ms_ventas_pkg_repository
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-alertas-notificaciones · 8087
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-alertas-notificaciones · 8087" as Alertas {
+      note "Alertas y notificaciones persistidas" as Alertas_funcion
+      component "AlertasApplication.java" as ms_alertas_java_0
+      package "src/main/resources" as ms_alertas_Recursos {
+        artifact "application.yml" as ms_alertas_config_0
+      }
+      package "config" as ms_alertas_pkg_config {
+        artifact "CorrelationFilter.java" as ms_alertas_java_1
+        artifact "CorsConfig.java" as ms_alertas_java_2
+        artifact "UsuarioActualProvider.java" as ms_alertas_java_3
+      }
+      package "controller" as ms_alertas_pkg_controller {
+        artifact "AlertasController.java" as ms_alertas_java_4
+        artifact "NotificacionesController.java" as ms_alertas_java_5
+      }
+      package "domain" as ms_alertas_pkg_domain {
+        artifact "Alerta.java" as ms_alertas_java_6
+        artifact "Notificacion.java" as ms_alertas_java_7
+      }
+      package "dto" as ms_alertas_pkg_dto {
+        artifact "AlertaDto.java" as ms_alertas_java_8
+        artifact "CrearAlertaRequestDto.java" as ms_alertas_java_9
+        artifact "NotificacionDto.java" as ms_alertas_java_10
+        artifact "NotificarAlertaRequestDto.java" as ms_alertas_java_11
+        artifact "PageResponseDto.java" as ms_alertas_java_12
+      }
+      package "exception" as ms_alertas_pkg_exception {
+        artifact "AccesoDenegadoException.java" as ms_alertas_java_13
+        artifact "BaseApiException.java" as ms_alertas_java_14
+        artifact "GlobalExceptionHandler.java" as ms_alertas_java_15
+        artifact "RecursoDuplicadoException.java" as ms_alertas_java_16
+        artifact "RecursoNoEncontradoException.java" as ms_alertas_java_17
+        artifact "ValidacionException.java" as ms_alertas_java_18
+      }
+      package "repository" as ms_alertas_pkg_repository {
+        artifact "AlertaRepository.java" as ms_alertas_java_19
+        artifact "NotificacionRepository.java" as ms_alertas_java_20
+      }
+      package "service" as ms_alertas_pkg_service {
+        artifact "AlertasService.java" as ms_alertas_java_21
+        artifact "NotificacionesService.java" as ms_alertas_java_22
+        artifact "ReferenceValidator.java" as ms_alertas_java_23
+      }
+
+      ms_alertas_pkg_controller ..> ms_alertas_pkg_config
+      ms_alertas_pkg_controller ..> ms_alertas_pkg_dto
+      ms_alertas_pkg_controller ..> ms_alertas_pkg_service
+      ms_alertas_pkg_repository ..> ms_alertas_pkg_domain
+      ms_alertas_pkg_service ..> ms_alertas_pkg_domain
+      ms_alertas_pkg_service ..> ms_alertas_pkg_dto
+      ms_alertas_pkg_service ..> ms_alertas_pkg_exception
+      ms_alertas_pkg_service ..> ms_alertas_pkg_repository
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-compras · 8084
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-compras · 8084" as Compras {
+      note "Compras, proveedores y documentos" as Compras_funcion
+      component "ComprasApplication.java" as ms_compras_java_0
+      package "src/main/resources" as ms_compras_Recursos {
+        artifact "application.yml" as ms_compras_config_0
+      }
+      package "client" as ms_compras_pkg_client {
+        artifact "InventarioClient.java" as ms_compras_java_1
+        artifact "MovimientoInventarioRequest.java" as ms_compras_java_2
+        artifact "RestInventarioClient.java" as ms_compras_java_3
+        artifact "StubInventarioClient.java" as ms_compras_java_4
+      }
+      package "config" as ms_compras_pkg_config {
+        artifact "ComprasDataInitializer.java" as ms_compras_java_5
+        artifact "CorrelationFilter.java" as ms_compras_java_6
+        artifact "CorsConfig.java" as ms_compras_java_7
+        artifact "UsuarioActualProvider.java" as ms_compras_java_8
+      }
+      package "controller" as ms_compras_pkg_controller {
+        artifact "ComprasController.java" as ms_compras_java_9
+        artifact "ProveedoresController.java" as ms_compras_java_10
+      }
+      package "domain" as ms_compras_pkg_domain {
+        artifact "Compra.java" as ms_compras_java_11
+        artifact "CompraEstado.java" as ms_compras_java_12
+        artifact "DetalleCompra.java" as ms_compras_java_13
+        artifact "DocumentoCompra.java" as ms_compras_java_14
+        artifact "Producto.java" as ms_compras_java_15
+        artifact "Proveedor.java" as ms_compras_java_16
+      }
+      package "dto" as ms_compras_pkg_dto {
+        artifact "AnularCompraRequestDto.java" as ms_compras_java_17
+        artifact "CompraDetalleDto.java" as ms_compras_java_18
+        artifact "CompraResumenDto.java" as ms_compras_java_19
+        artifact "CrearCompraItemDto.java" as ms_compras_java_20
+        artifact "CrearCompraRequestDto.java" as ms_compras_java_21
+        artifact "CrearProveedorRequestDto.java" as ms_compras_java_22
+        artifact "DetalleCompraDto.java" as ms_compras_java_23
+        artifact "PageResponseDto.java" as ms_compras_java_24
+        artifact "ProveedorDto.java" as ms_compras_java_25
+        artifact "ProveedorResumenDto.java" as ms_compras_java_26
+      }
+      package "exception" as ms_compras_pkg_exception {
+        artifact "BaseApiException.java" as ms_compras_java_27
+        artifact "DuplicadoException.java" as ms_compras_java_28
+        artifact "EstadoInvalidoException.java" as ms_compras_java_29
+        artifact "GlobalExceptionHandler.java" as ms_compras_java_30
+        artifact "IdempotencyConflictException.java" as ms_compras_java_31
+        artifact "InventarioNoDisponibleException.java" as ms_compras_java_32
+        artifact "RecursoNoEncontradoException.java" as ms_compras_java_33
+        artifact "ValidacionException.java" as ms_compras_java_34
+      }
+      package "repository" as ms_compras_pkg_repository {
+        artifact "CompraRepository.java" as ms_compras_java_35
+        artifact "DetalleCompraRepository.java" as ms_compras_java_36
+        artifact "DocumentoCompraRepository.java" as ms_compras_java_37
+        artifact "ProductoRepository.java" as ms_compras_java_38
+        artifact "ProveedorRepository.java" as ms_compras_java_39
+      }
+      package "service" as ms_compras_pkg_service {
+        artifact "ComprasService.java" as ms_compras_java_40
+        artifact "ProveedoresService.java" as ms_compras_java_41
+      }
+
+      ms_compras_pkg_client ..> ms_compras_pkg_config
+      ms_compras_pkg_client ..> ms_compras_pkg_exception
+      ms_compras_pkg_config ..> ms_compras_pkg_domain
+      ms_compras_pkg_config ..> ms_compras_pkg_repository
+      ms_compras_pkg_controller ..> ms_compras_pkg_dto
+      ms_compras_pkg_controller ..> ms_compras_pkg_service
+      ms_compras_pkg_repository ..> ms_compras_pkg_domain
+      ms_compras_pkg_service ..> ms_compras_pkg_client
+      ms_compras_pkg_service ..> ms_compras_pkg_config
+      ms_compras_pkg_service ..> ms_compras_pkg_domain
+      ms_compras_pkg_service ..> ms_compras_pkg_dto
+      ms_compras_pkg_service ..> ms_compras_pkg_exception
+      ms_compras_pkg_service ..> ms_compras_pkg_repository
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-servicios · 8086
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-servicios · 8086" as Taller {
+      note "Servicios de taller, tipos y materiales" as Taller_funcion
+      component "ServiciosApplication.java" as ms_servicios_java_0
+      package "src/main/resources" as ms_servicios_Recursos {
+        artifact "application.yml" as ms_servicios_config_0
+      }
+      package "client" as ms_servicios_pkg_client {
+        artifact "InventarioClient.java" as ms_servicios_java_1
+        artifact "MovimientoInventarioRequest.java" as ms_servicios_java_2
+        artifact "RestInventarioClient.java" as ms_servicios_java_3
+        artifact "StubInventarioClient.java" as ms_servicios_java_4
+      }
+      package "config" as ms_servicios_pkg_config {
+        artifact "CorrelationFilter.java" as ms_servicios_java_5
+        artifact "CorsConfig.java" as ms_servicios_java_6
+        artifact "ServiciosDataInitializer.java" as ms_servicios_java_7
+        artifact "UsuarioActualProvider.java" as ms_servicios_java_8
+      }
+      package "controller" as ms_servicios_pkg_controller {
+        artifact "ServiciosController.java" as ms_servicios_java_9
+        artifact "TiposServicioController.java" as ms_servicios_java_10
+      }
+      package "domain" as ms_servicios_pkg_domain {
+        artifact "MaterialServicio.java" as ms_servicios_java_11
+        artifact "Servicio.java" as ms_servicios_java_12
+        artifact "ServicioEstado.java" as ms_servicios_java_13
+        artifact "TipoServicio.java" as ms_servicios_java_14
+      }
+      package "dto" as ms_servicios_pkg_dto {
+        artifact "ActualizarTipoServicioRequestDto.java" as ms_servicios_java_15
+        artifact "AnularServicioRequestDto.java" as ms_servicios_java_16
+        artifact "CrearMaterialRequestDto.java" as ms_servicios_java_17
+        artifact "CrearServicioRequestDto.java" as ms_servicios_java_18
+        artifact "CrearTipoServicioRequestDto.java" as ms_servicios_java_19
+        artifact "MaterialServicioDto.java" as ms_servicios_java_20
+        artifact "PageResponseDto.java" as ms_servicios_java_21
+        artifact "ServicioDetalleDto.java" as ms_servicios_java_22
+        artifact "ServicioResumenDto.java" as ms_servicios_java_23
+        artifact "TipoServicioDto.java" as ms_servicios_java_24
+      }
+      package "exception" as ms_servicios_pkg_exception {
+        artifact "BaseApiException.java" as ms_servicios_java_25
+        artifact "GlobalExceptionHandler.java" as ms_servicios_java_26
+        artifact "IdempotencyConflictException.java" as ms_servicios_java_27
+        artifact "InventarioNoDisponibleException.java" as ms_servicios_java_28
+        artifact "RecursoNoEncontradoException.java" as ms_servicios_java_29
+        artifact "StockInsuficienteException.java" as ms_servicios_java_30
+        artifact "ValidacionException.java" as ms_servicios_java_31
+      }
+      package "repository" as ms_servicios_pkg_repository {
+        artifact "MaterialServicioRepository.java" as ms_servicios_java_32
+        artifact "ServicioRepository.java" as ms_servicios_java_33
+        artifact "TipoServicioRepository.java" as ms_servicios_java_34
+      }
+      package "service" as ms_servicios_pkg_service {
+        artifact "ServiciosService.java" as ms_servicios_java_35
+      }
+
+      ms_servicios_pkg_client ..> ms_servicios_pkg_config
+      ms_servicios_pkg_client ..> ms_servicios_pkg_exception
+      ms_servicios_pkg_config ..> ms_servicios_pkg_domain
+      ms_servicios_pkg_config ..> ms_servicios_pkg_repository
+      ms_servicios_pkg_controller ..> ms_servicios_pkg_config
+      ms_servicios_pkg_controller ..> ms_servicios_pkg_dto
+      ms_servicios_pkg_controller ..> ms_servicios_pkg_service
+      ms_servicios_pkg_repository ..> ms_servicios_pkg_domain
+      ms_servicios_pkg_service ..> ms_servicios_pkg_client
+      ms_servicios_pkg_service ..> ms_servicios_pkg_domain
+      ms_servicios_pkg_service ..> ms_servicios_pkg_dto
+      ms_servicios_pkg_service ..> ms_servicios_pkg_exception
+      ms_servicios_pkg_service ..> ms_servicios_pkg_repository
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-asistente-ia · 8089
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-asistente-ia · 8089" as Asistente {
+      note "Conversaciones, mensajes y chat con adjuntos" as Asistente_funcion
+      component "AsistenteIaApplication.java" as ms_asistente_java_0
+      package "src/main/resources" as ms_asistente_Recursos {
+        artifact "application.yml" as ms_asistente_config_0
+      }
+      package "config" as ms_asistente_pkg_config {
+        artifact "CorrelationFilter.java" as ms_asistente_java_1
+        artifact "CorsConfig.java" as ms_asistente_java_2
+        artifact "UsuarioActualProvider.java" as ms_asistente_java_3
+      }
+      package "controller" as ms_asistente_pkg_controller {
+        artifact "ConversacionesController.java" as ms_asistente_java_4
+      }
+      package "domain" as ms_asistente_pkg_domain {
+        artifact "Conversacion.java" as ms_asistente_java_5
+        artifact "Mensaje.java" as ms_asistente_java_6
+      }
+      package "dto" as ms_asistente_pkg_dto {
+        artifact "AdjuntoDto.java" as ms_asistente_java_7
+        artifact "ChatRequestDto.java" as ms_asistente_java_8
+        artifact "ChatRespuestaDto.java" as ms_asistente_java_9
+        artifact "ConversacionDetalleDto.java" as ms_asistente_java_10
+        artifact "ConversacionDto.java" as ms_asistente_java_11
+        artifact "CrearConversacionRequestDto.java" as ms_asistente_java_12
+        artifact "CrearMensajeRequestDto.java" as ms_asistente_java_13
+        artifact "MensajeDto.java" as ms_asistente_java_14
+        artifact "PageResponseDto.java" as ms_asistente_java_15
+      }
+      package "exception" as ms_asistente_pkg_exception {
+        artifact "AccesoDenegadoException.java" as ms_asistente_java_16
+        artifact "BaseApiException.java" as ms_asistente_java_17
+        artifact "GeminiException.java" as ms_asistente_java_18
+        artifact "GlobalExceptionHandler.java" as ms_asistente_java_19
+        artifact "RecursoNoEncontradoException.java" as ms_asistente_java_20
+        artifact "ValidacionException.java" as ms_asistente_java_21
+      }
+      package "repository" as ms_asistente_pkg_repository {
+        artifact "ConversacionRepository.java" as ms_asistente_java_22
+        artifact "MensajeRepository.java" as ms_asistente_java_23
+      }
+      package "service" as ms_asistente_pkg_service {
+        artifact "ChatAsistenteService.java" as ms_asistente_java_24
+        artifact "ConversacionesService.java" as ms_asistente_java_25
+        artifact "GeminiClient.java" as ms_asistente_java_26
+      }
+
+      ms_asistente_pkg_controller ..> ms_asistente_pkg_config
+      ms_asistente_pkg_controller ..> ms_asistente_pkg_dto
+      ms_asistente_pkg_controller ..> ms_asistente_pkg_service
+      ms_asistente_pkg_repository ..> ms_asistente_pkg_domain
+      ms_asistente_pkg_service ..> ms_asistente_pkg_domain
+      ms_asistente_pkg_service ..> ms_asistente_pkg_dto
+      ms_asistente_pkg_service ..> ms_asistente_pkg_exception
+      ms_asistente_pkg_service ..> ms_asistente_pkg_repository
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-inventario · 8083
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-inventario · 8083" as Inventario {
+      note "Stock, Kardex, movimientos y ajustes" as Inventario_funcion
+      component "MsvcInventarioApplication.java" as ms_inventario_java_0
+      package "src/main/resources" as ms_inventario_Recursos {
+        artifact "application.yaml" as ms_inventario_config_0
+      }
+      package "client" as ms_inventario_pkg_client {
+        artifact "AutenticacionClient.java" as ms_inventario_java_1
+      }
+      package "controller" as ms_inventario_pkg_controller {
+        artifact "AjusteInventarioController.java" as ms_inventario_java_2
+        artifact "InventarioController.java" as ms_inventario_java_3
+        artifact "InventarioKardexController.java" as ms_inventario_java_4
+        artifact "MovimientoInventarioController.java" as ms_inventario_java_5
+      }
+      package "dto.ajusteinventario" as ms_inventario_pkg_dto_ajuste {
+        artifact "AjusteInventarioRequest.java" as ms_inventario_java_6
+        artifact "AjusteInventarioResponse.java" as ms_inventario_java_7
+      }
+      package "dto.inventario" as ms_inventario_pkg_dto_inv {
+        artifact "InventarioRequest.java" as ms_inventario_java_8
+        artifact "InventarioResponse.java" as ms_inventario_java_9
+      }
+      package "dto.kardex" as ms_inventario_pkg_dto_kardex {
+        artifact "InventarioStockResponse.java" as ms_inventario_java_10
+        artifact "MovimientoKardexResponse.java" as ms_inventario_java_11
+        artifact "RegistrarEntradaRequest.java" as ms_inventario_java_12
+        artifact "RegistrarSalidaRequest.java" as ms_inventario_java_13
+        artifact "RegistroInventarioResponse.java" as ms_inventario_java_14
+      }
+      package "dto.movimientoinventario" as ms_inventario_pkg_dto_mov {
+        artifact "MovimientoInventarioRequest.java" as ms_inventario_java_15
+        artifact "MovimientoInventarioResponse.java" as ms_inventario_java_16
+      }
+      package "entity" as ms_inventario_pkg_entity {
+        artifact "AjusteInventario.java" as ms_inventario_java_17
+        artifact "Inventario.java" as ms_inventario_java_18
+        artifact "MovimientoInventario.java" as ms_inventario_java_19
+      }
+      package "exception" as ms_inventario_pkg_exception {
+        artifact "ApiError.java" as ms_inventario_java_20
+        artifact "BusinessRuleException.java" as ms_inventario_java_21
+        artifact "GlobalExceptionHandler.java" as ms_inventario_java_22
+        artifact "ResourceConflictException.java" as ms_inventario_java_23
+        artifact "ResourceNotFoundException.java" as ms_inventario_java_24
+      }
+      package "mapper" as ms_inventario_pkg_mapper {
+        artifact "AjusteInventarioMapper.java" as ms_inventario_java_25
+        artifact "InventarioMapper.java" as ms_inventario_java_26
+        artifact "MovimientoInventarioMapper.java" as ms_inventario_java_27
+      }
+      package "repository" as ms_inventario_pkg_repository {
+        artifact "AjusteInventarioRepository.java" as ms_inventario_java_28
+        artifact "InventarioRepository.java" as ms_inventario_java_29
+        artifact "MovimientoInventarioRepository.java" as ms_inventario_java_30
+      }
+      package "security" as ms_inventario_pkg_security {
+        artifact "JwtUsuarioResolver.java" as ms_inventario_java_31
+      }
+      package "service" as ms_inventario_pkg_service {
+        artifact "AjusteInventarioService.java" as ms_inventario_java_32
+        artifact "InventarioKardexService.java" as ms_inventario_java_33
+        artifact "InventarioService.java" as ms_inventario_java_34
+        artifact "MotivoOrigenMapper.java" as ms_inventario_java_35
+        artifact "MovimientoInventarioService.java" as ms_inventario_java_36
+      }
+      package "service.impservice" as ms_inventario_pkg_service_impl {
+        artifact "AjusteInventarioServiceImpl.java" as ms_inventario_java_37
+        artifact "InventarioKardexServiceImpl.java" as ms_inventario_java_38
+        artifact "InventarioServiceImpl.java" as ms_inventario_java_39
+        artifact "MovimientoInventarioServiceImpl.java" as ms_inventario_java_40
+      }
+
+      ms_inventario_pkg_controller ..> ms_inventario_pkg_dto_ajuste
+      ms_inventario_pkg_controller ..> ms_inventario_pkg_dto_inv
+      ms_inventario_pkg_controller ..> ms_inventario_pkg_dto_kardex
+      ms_inventario_pkg_controller ..> ms_inventario_pkg_dto_mov
+      ms_inventario_pkg_controller ..> ms_inventario_pkg_security
+      ms_inventario_pkg_controller ..> ms_inventario_pkg_service
+      ms_inventario_pkg_mapper ..> ms_inventario_pkg_dto_ajuste
+      ms_inventario_pkg_mapper ..> ms_inventario_pkg_dto_inv
+      ms_inventario_pkg_mapper ..> ms_inventario_pkg_dto_mov
+      ms_inventario_pkg_mapper ..> ms_inventario_pkg_entity
+      ms_inventario_pkg_repository ..> ms_inventario_pkg_entity
+      ms_inventario_pkg_service_impl ..> ms_inventario_pkg_client
+      ms_inventario_pkg_service_impl ..> ms_inventario_pkg_service
+      ms_inventario_pkg_service_impl ..> ms_inventario_pkg_repository
+      ms_inventario_pkg_service_impl ..> ms_inventario_pkg_mapper
+      ms_inventario_pkg_service_impl ..> ms_inventario_pkg_exception
+    }
+
+    ' --------------------------------------------------------------------------
+    ' ms-autenticacion-usuarios · 8081
+    ' --------------------------------------------------------------------------
+    component "«Microservice»\nms-autenticacion-usuarios · 8081" as Auth {
+      note "Registro, login, gestión de personal, roles y cambio de contraseña" as Auth_funcion
+      component "MsAutenticacionUsuariosApplication.java" as ms_auth_java_0
+      package "src/main/resources" as ms_auth_Recursos {
+        artifact "application.yaml" as ms_auth_config_0
+      }
+      package "config" as ms_auth_pkg_config {
+        artifact "DataInitializer.java" as ms_auth_java_1
+      }
+      package "controller" as ms_auth_pkg_controller {
+        artifact "AuthController.java" as ms_auth_java_2
+        artifact "PerfilController.java" as ms_auth_java_3
+      }
+      package "dto.auth" as ms_auth_pkg_dto_auth {
+        artifact "LoginRequest.java" as ms_auth_java_4
+        artifact "LoginResponse.java" as ms_auth_java_5
+        artifact "RegistroRequest.java" as ms_auth_java_6
+        artifact "RegistroResponse.java" as ms_auth_java_7
+      }
+      package "dto.perfil" as ms_auth_pkg_dto_perfil {
+        artifact "ActualizarPerfilRequest.java" as ms_auth_java_8
+        artifact "CambiarPasswordRequest.java" as ms_auth_java_9
+        artifact "PerfilRequest.java" as ms_auth_java_10
+        artifact "PerfilResponse.java" as ms_auth_java_11
+      }
+      package "entity" as ms_auth_pkg_entity {
+        artifact "Auditoria.java" as ms_auth_java_12
+        artifact "Perfil.java" as ms_auth_java_13
+        artifact "Rol.java" as ms_auth_java_14
+      }
+      package "exception" as ms_auth_pkg_exception {
+        artifact "BadRequestException.java" as ms_auth_java_15
+        artifact "GlobalExceptionHandler.java" as ms_auth_java_16
+        artifact "ResourceNotFoundException.java" as ms_auth_java_17
+      }
+      package "repository" as ms_auth_pkg_repository {
+        artifact "AuditoriaRepository.java" as ms_auth_java_18
+        artifact "PerfilRepository.java" as ms_auth_java_19
+        artifact "RolRepository.java" as ms_auth_java_20
+      }
+      package "security" as ms_auth_pkg_security {
+        artifact "CustomUserDetailsService.java" as ms_auth_java_21
+        artifact "CustomUserDetailsServiceImpl.java" as ms_auth_java_22
+        artifact "SecurityConfig.java" as ms_auth_java_23
+      }
+      package "security.jwt" as ms_auth_pkg_security_jwt {
+        artifact "JwtAuthenticationEntryPoint.java" as ms_auth_java_24
+        artifact "JwtAuthenticationFilter.java" as ms_auth_java_25
+        artifact "JwtUtil.java" as ms_auth_java_26
+      }
+      package "service" as ms_auth_pkg_service {
+        artifact "AuthService.java" as ms_auth_java_27
+        artifact "JwtService.java" as ms_auth_java_28
+        artifact "PerfilService.java" as ms_auth_java_29
+      }
+      package "service.impl" as ms_auth_pkg_service_impl {
+        artifact "AuthServiceImpl.java" as ms_auth_java_30
+        artifact "JwtServiceImpl.java" as ms_auth_java_31
+        artifact "PerfilServiceImpl.java" as ms_auth_java_32
+      }
+
+      ms_auth_pkg_config ..> ms_auth_pkg_entity
+      ms_auth_pkg_config ..> ms_auth_pkg_repository
+      ms_auth_pkg_controller ..> ms_auth_pkg_dto_auth
+      ms_auth_pkg_controller ..> ms_auth_pkg_dto_perfil
+      ms_auth_pkg_controller ..> ms_auth_pkg_service
+      ms_auth_pkg_repository ..> ms_auth_pkg_entity
+      ms_auth_pkg_security ..> ms_auth_pkg_entity
+      ms_auth_pkg_security ..> ms_auth_pkg_repository
+      ms_auth_pkg_security ..> ms_auth_pkg_security_jwt
+      ms_auth_pkg_service_impl ..> ms_auth_pkg_service
+      ms_auth_pkg_service_impl ..> ms_auth_pkg_repository
+      ms_auth_pkg_service_impl ..> ms_auth_pkg_dto_auth
+      ms_auth_pkg_service_impl ..> ms_auth_pkg_dto_perfil
+      ms_auth_pkg_service_impl ..> ms_auth_pkg_exception
+      ms_auth_pkg_service_impl ..> ms_auth_pkg_security_jwt
+    }
+  }
+}
+
+' ==============================================================================
+' RELACIONES ENTRE CAPAS Y COMPONENTES
+' ==============================================================================
+Propietario --> SPA
+Personal --> SPA
+Nginx --> SPA : "HTTP · recursos estáticos"
+Vercel --> SPA : "HTTPS · recursos estáticos"
+SPA --> ReniecAPI : "HTTPS JSON · DNI / RUC (apiperu.dev)"
+SPA --> Gateway : "REST JSON · HTTP local"
+SPA --> Tunnel : "REST JSON · HTTPS configurado"
+Tunnel --> Gateway : "túnel al HTTP local"
+Nginx --> Gateway : "proxy HTTP /api/ en Compose"
+Gateway ..> Seguridad : "filtros internos"
+Gateway --> Dominio : "REST JSON · rutas de negocio"
+Gateway --> Registro : "REST JSON · /reportes"
+Compras ..> Inventario : "RestInventarioClient"
+Ventas ..> Inventario : "RestInventarioClient"
+Taller ..> Inventario : "RestInventarioClient"
+Inventario ..> Auth : "AutenticacionClient"
+SPA ..> Vista : "ruta /reportes"
+Vista ..> Gateway
+Vista --> Exportacion
+Vista --> Impresion
+Impresion --> PDF
+Dominio --> PostgreSQL : "JPA / JDBC"
+Registro --> PostgreSQL : "JPA / JDBC"
+Asistente --> Gemini : "HTTPS JSON · clave API"
+Gateway ..> Config
+Config ..> Eureka
+Gateway ..> Eureka
+
+@enduml

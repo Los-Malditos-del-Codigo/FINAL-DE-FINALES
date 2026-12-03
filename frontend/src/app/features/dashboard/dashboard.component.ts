@@ -22,7 +22,7 @@ import { CurrencyPenPipe } from '../../shared/pipes/currency-pen.pipe';
       <div class="page-header">
         <div>
           <h1 class="page-title">Panel de control</h1>
-          <p class="page-subtitle">Resumen en tiempo real de la operación de Servillantas RV (HU-29).</p>
+          <p class="page-subtitle">Resumen en tiempo real de la operación de Servillantas RV.</p>
         </div>
         <span class="today">{{ hoy | date:'dd/MM/yyyy' }}</span>
       </div>

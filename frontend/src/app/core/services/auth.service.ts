@@ -1,7 +1,7 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, map, shareReplay, finalize } from 'rxjs';
+import { Observable, tap, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SesionUsuario, LoginCredenciales, Perfil, Rol } from '../models/auth.model';
 import { decodificarPayloadToken } from '../utils/jwt.utils';
@@ -19,9 +19,7 @@ export class AuthService {
   readonly rol = computed(() => this.sesionSignal()?.rol ?? null);
   readonly isAuthenticated = computed(() => !!this.sesionSignal()?.token);
 
-  private refreshInFlight$: Observable<SesionUsuario> | null = null;
-
-  constructor(
+    constructor(
     private http: HttpClient,
     private router: Router
   ) {}
@@ -41,26 +39,25 @@ export class AuthService {
 
   isTokenValid(): boolean {
     const t = this.token;
-    if (!t || t.startsWith('mock-')) return false;
+    if (!t) return false;
+    // Los tokens del backend simulado (mock.<payload>.mock) no tienen "exp".
+    if (t.startsWith('mock.')) return environment.useMocks;
     const payload = decodificarPayloadToken(t);
     if (!payload || !payload.exp) return false;
     return payload.exp * 1000 > Date.now() + 5000;
   }
 
-  renovarSesionAutomatica(): Observable<SesionUsuario> {
-    if (this.refreshInFlight$) {
-      return this.refreshInFlight$;
-    }
-    const esPersonal = this.sesionSignal()?.rol?.nombre === 'personal';
-    const emailActual = esPersonal ? 'operador@servillantas.pe' : 'admin@servillantas.pe';
-    const password = esPersonal ? 'operador123' : 'admin123';
-    this.refreshInFlight$ = this.login({ correo: emailActual, password }).pipe(
-      finalize(() => {
-        this.refreshInFlight$ = null;
-      }),
-      shareReplay(1)
-    );
-    return this.refreshInFlight$;
+  /**
+   * El backend no ofrece refresh token: cuando el JWT vence se cierra la sesión
+   * y se pide al usuario que vuelva a ingresar con SUS credenciales.
+   * (Antes se re-autenticaba en silencio con contraseñas demo fijas, lo que
+   * fallaba en cuanto un usuario cambiaba su contraseña.)
+   */
+  cerrarSesionPorExpiracion(): void {
+    if (!this.sesionSignal()) return;
+    localStorage.removeItem(SESION_STORAGE_KEY);
+    this.sesionSignal.set(null);
+    this.router.navigate(['/login'], { queryParams: { sesion: 'expirada' } });
   }
 
   get currentPerfil(): Perfil | null {

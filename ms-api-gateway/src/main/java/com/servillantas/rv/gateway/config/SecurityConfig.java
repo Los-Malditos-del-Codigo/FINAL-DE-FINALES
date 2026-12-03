@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -92,6 +94,13 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.DELETE, "/api/v1/productos/**").hasRole("PROPIETARIO")
                         .pathMatchers("/api/v1/categorias/**", "/api/v1/marcas/**", "/api/v1/unidades-medida/**")
                             .hasRole("PROPIETARIO")
+                        // Cualquier usuario autenticado puede cambiar SU PROPIA contraseña (HU-02):
+                        // el {id} de la ruta debe coincidir con el "sub" del JWT (id del perfil).
+                        .pathMatchers(HttpMethod.POST, "/api/v1/perfiles/{id}/password")
+                            .access((authentication, context) -> authentication
+                                    .<AuthorizationResult>map(auth -> new AuthorizationDecision(auth.isAuthenticated()
+                                            && auth.getName().equals(context.getVariables().get("id"))))
+                                    .defaultIfEmpty(new AuthorizationDecision(false)))
                         .pathMatchers("/api/v1/perfiles/**").hasRole("PROPIETARIO")
 
                         // Resto de operaciones de la API requieren token JWT válido

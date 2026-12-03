@@ -1,9 +1,10 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductoService } from '../../../core/services/producto.service';
 import { InventarioService } from '../../../core/services/inventario.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { Producto } from '../../../core/models/producto.model';
 import { Inventario } from '../../../core/models/inventario.model';
 import { CurrencyPenPipe } from '../../../shared/pipes/currency-pen.pipe';
@@ -18,6 +19,9 @@ const PROVEEDORES_REFERENCIALES = [
   'Baterías Etna Fábrica Nacional',
   'Importaciones Vulcanizadoras Lima E.I.R.L.',
 ];
+
+/** Motivos que alteran el stock base: reservados al Propietario (control de acceso por rol). */
+const MOTIVOS_SOLO_PROPIETARIO = ['Carga inicial de existencias', 'Ajuste de inventario'];
 
 @Component({
   selector: 'app-registrar-entrada',
@@ -155,9 +159,11 @@ const PROVEEDORES_REFERENCIALES = [
                 formControlName="motivo"
               >
                 <option value="Compra">Compra a distribuidor / mayorista</option>
-                <option value="Carga inicial de existencias">Carga inicial de existencias (inventario inicial - HU-43)</option>
                 <option value="Devolución de cliente">Devolución de cliente</option>
-                <option value="Ajuste de inventario">Ajuste de inventario (conteo físico - HU-41)</option>
+                @if (esPropietario()) {
+                  <option value="Carga inicial de existencias">Carga inicial de existencias (inventario inicial)</option>
+                  <option value="Ajuste de inventario">Ajuste de inventario (conteo físico)</option>
+                }
                 <option value="Otro">Otro (especificar abajo)</option>
               </select>
               @if (esInvalido('motivo')) {
@@ -348,6 +354,8 @@ const PROVEEDORES_REFERENCIALES = [
 })
 export class RegistrarEntradaComponent implements OnInit {
   private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  readonly esPropietario = computed(() => this.authService.rol()?.nombre === 'propietario');
   private productoService = inject(ProductoService);
   private inventarioService = inject(InventarioService);
   private route = inject(ActivatedRoute);
@@ -420,6 +428,11 @@ export class RegistrarEntradaComponent implements OnInit {
     }
 
     const val = this.entradaForm.value;
+
+    if (!this.esPropietario() && MOTIVOS_SOLO_PROPIETARIO.includes(val.motivo)) {
+      this.errorMensaje = 'Solo el propietario puede registrar ajustes o cargas iniciales de inventario.';
+      return;
+    }
 
     let motivoFinal = val.motivo;
     if (motivoFinal === 'Otro') {

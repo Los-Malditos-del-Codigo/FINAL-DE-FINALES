@@ -126,7 +126,7 @@ interface CompraVista {
     @if (modalProveedor()) {
       <div class="modal-backdrop" (click)="cerrarModales()">
         <section class="operation-modal" role="dialog" aria-modal="true" aria-labelledby="provider-title" (click)="$event.stopPropagation()">
-          <header class="modal-heading"><div><h2 id="provider-title">{{ proveedorEditando ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2><p>Ingresa el DNI (8 dígitos) o RUC (11 dígitos) para autocompletar con RENIEC / SUNAT.</p></div><button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header>
+          <header class="modal-heading"><div><h2 id="provider-title">{{ proveedorEditando ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2><p>Ingresa el RUC (11 dígitos) para autocompletar con SUNAT. Un DNI solo sirve para consultar el nombre en RENIEC.</p></div><button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header>
           <form [formGroup]="proveedorForm" (ngSubmit)="guardarProveedor()">
             <div class="form-grid-2">
               <div class="form-group">
@@ -164,7 +164,7 @@ interface CompraVista {
             <button class="btn btn-secondary add-line" type="button" (click)="agregarLineaCompra()"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Agregar</button>
           </div>
           <div class="lines-table-wrap"><table class="data-table compact-table"><thead><tr><th>PRODUCTO</th><th>CANT.</th><th class="text-right">COSTO</th><th class="text-right">IMPORTE</th><th></th></tr></thead><tbody>@for (line of lineasCompra(); track line.productoId) {<tr><td>{{ line.codigo }} · {{ line.producto }}</td><td>{{ line.cantidad }}</td><td class="text-right">{{ line.costoUnitario | currency:'PEN':'symbol':'1.2-2' }}</td><td class="text-right">{{ line.cantidad * line.costoUnitario | currency:'PEN':'symbol':'1.2-2' }}</td><td><button class="btn-action text-danger" type="button" aria-label="Quitar producto" (click)="quitarLineaCompra(line.productoId)">Quitar</button></td></tr>} @empty {<tr><td colspan="5" class="empty-cell">Agrega productos a la orden.</td></tr>}</tbody></table></div>
-          <div class="attachment-box"><label for="purchase-documents">Documentos de sustento (Factura / Guía de remisión - HU-48)</label><input id="purchase-documents" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" (change)="cargarDocumentos($event)" /><p>PDF, imágenes u Office. Máximo 1 MB por archivo.</p>@if (documentos().length) {<ul>@for (doc of documentos(); track doc.nombre) {<li>{{ doc.nombre }} <button class="btn-action text-danger" type="button" (click)="quitarDocumento(doc.nombre)">Quitar</button></li>}</ul>}</div>
+          <div class="attachment-box"><label for="purchase-documents">Documentos de sustento (Factura / Guía de remisión)</label><input id="purchase-documents" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" (change)="cargarDocumentos($event)" /><p>PDF, imágenes u Office. Máximo 1 MB por archivo.</p>@if (documentos().length) {<ul>@for (doc of documentos(); track doc.nombre) {<li>{{ doc.nombre }} <button class="btn-action text-danger" type="button" (click)="quitarDocumento(doc.nombre)">Quitar</button></li>}</ul>}</div>
           <footer class="modal-actions purchase-footer"><strong>Total de orden <span>{{ totalBorradorCompra | currency:'PEN':'symbol':'1.2-2' }}</span></strong><div><button type="button" class="btn btn-secondary" (click)="cerrarModales()">Cancelar</button><button type="button" class="btn btn-primary" [disabled]="guardando() || !proveedorSeleccionado() || !lineasCompra().length" (click)="guardarCompra()">{{ guardando() ? 'Guardando…' : 'Registrar orden' }}</button></div></footer>
         </section>
       </div>
@@ -176,7 +176,7 @@ interface CompraVista {
           <header class="modal-heading">
             <div>
               <h2>Factura o guía de compra · {{ compraSustentoSeleccionada()?.id }}</h2>
-              <p>Adjunta, descarga o revisa los documentos de sustento de esta orden de compra (HU-48).</p>
+              <p>Adjunta, descarga o revisa los documentos de sustento de esta orden de compra.</p>
             </div>
             <button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()">✕</button>
           </header>
@@ -395,6 +395,13 @@ export class ComprasComponent implements OnInit {
   guardarProveedor(): void {
     if (this.proveedorForm.invalid) return;
     const values = this.proveedorForm.getRawValue();
+    const documento = values.documento.trim();
+    if (documento && !/^\d{11}$/.test(documento)) {
+      // Se muestra dentro del modal, bajo el campo DNI / RUC.
+      this.reniecExito.set(false);
+      this.estadoReniec.set('Para registrar al proveedor ingresa su RUC de 11 dígitos (el DNI solo sirve para consultar el nombre).');
+      return;
+    }
     const dto = {
       nombre: values.nombre.trim(),
       ruc: values.documento.trim() || null,

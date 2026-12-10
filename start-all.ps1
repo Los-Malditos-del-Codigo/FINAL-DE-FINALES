@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Script para iniciar todo el ecosistema Servillantas (Microservicios + API Gateway + Frontend) en Windows.
 #>
@@ -12,9 +12,12 @@ Write-Host "==========================================================" -Foregro
 Write-Host "     INICIANDO ECOSISTEMA SERVILLANTAS SYSTEM" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 1. Configuración de JAVA_HOME para Java 21
-if (Test-Path "C:\Users\fabri\.jdks\ms-21.0.11") {
-    $env:JAVA_HOME = "C:\Users\fabri\.jdks\ms-21.0.11"
+# 1. ConfiguraciÃ³n de JAVA_HOME para Java 21
+# Usa el JDK 21 descargado por el IDE en la carpeta del usuario actual si existe;
+# si no, se respeta el JAVA_HOME ya configurado en el equipo.
+$jdkUsuario = Join-Path $env:USERPROFILE ".jdks\ms-21.0.11"
+if (Test-Path $jdkUsuario) {
+    $env:JAVA_HOME = $jdkUsuario
 }
 if ($env:JAVA_HOME) {
     $env:Path = "$env:JAVA_HOME\bin;" + $env:Path
@@ -76,7 +79,7 @@ foreach ($svc in $services) {
     $mvnCmd = if (Test-Path (Join-Path $svcPath "mvnw.cmd")) { "mvnw.cmd" } else { "mvn" }
     
     Start-Process -FilePath "cmd.exe" `
-        -ArgumentList "/c set JAVA_HOME=C:\Users\fabri\.jdks\ms-21.0.11&& set PATH=C:\Users\fabri\.jdks\ms-21.0.11\bin;%PATH%&& $($dbEnv)cd /d `"$svcPath`" && $mvnCmd spring-boot:run -Dspring-boot.run.jvmArguments=-Xmx160m > `"$logPath`" 2>&1" `
+        -ArgumentList "/c $($dbEnv)cd /d `"$svcPath`" && $mvnCmd spring-boot:run -Dspring-boot.run.jvmArguments=-Xmx160m > `"$logPath`" 2>&1" `
         -WindowStyle Hidden
     
     Write-Host " [INICIADO]" -ForegroundColor Green
@@ -86,7 +89,7 @@ foreach ($svc in $services) {
 Write-Host "`n>>> Iniciando Frontend Angular (Puerto 4200)..." -ForegroundColor Yellow
 $frontPath = Join-Path $root "frontend"
 Start-Process -FilePath "cmd.exe" `
-    -ArgumentList "/c cd /d `"$frontPath`" && npm start > `"$logsDir\frontend.log`" 2>&1" `
+    -ArgumentList "/c cd /d `"$frontPath`" && (if not exist node_modules call npm install) && npm start > `"$logsDir\frontend.log`" 2>&1" `
     -WindowStyle Hidden
 
 Write-Host "`n==========================================================" -ForegroundColor Cyan

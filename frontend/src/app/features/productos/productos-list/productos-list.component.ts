@@ -252,7 +252,7 @@ import { CurrencyPenPipe } from '../../../shared/pipes/currency-pen.pipe';
                   formControlName="unidadMedidaId"
                 >
                   <option value="">Seleccione unidad...</option>
-                  @for (um of unidades(); track um.id) {
+                  @for (um of opcionesActivas(unidades(), productoForm.value.unidadMedidaId); track um.id) {
                     <option [value]="um.id">{{ um.nombre }} ({{ um.abreviatura }})</option>
                   }
                 </select>
@@ -285,7 +285,7 @@ import { CurrencyPenPipe } from '../../../shared/pipes/currency-pen.pipe';
                 <label for="categoriaId">Categoría</label>
                 <select id="categoriaId" class="form-control" formControlName="categoriaId">
                   <option [ngValue]="null">Sin categoría asignada</option>
-                  @for (cat of categorias(); track cat.id) {
+                  @for (cat of opcionesActivas(categorias(), productoForm.value.categoriaId); track cat.id) {
                     <option [value]="cat.id">{{ cat.nombre }}</option>
                   }
                 </select>
@@ -295,7 +295,7 @@ import { CurrencyPenPipe } from '../../../shared/pipes/currency-pen.pipe';
                 <label for="marcaId">Marca</label>
                 <select id="marcaId" class="form-control" formControlName="marcaId">
                   <option [ngValue]="null">Sin marca asignada</option>
-                  @for (m of marcas(); track m.id) {
+                  @for (m of opcionesActivas(marcas(), productoForm.value.marcaId); track m.id) {
                     <option [value]="m.id">{{ m.nombre }}</option>
                   }
                 </select>
@@ -612,6 +612,11 @@ export class ProductosListComponent implements OnInit {
   categorias = signal<Categoria[]>([]);
   marcas = signal<Marca[]>([]);
   unidades = signal<UnidadMedida[]>([]);
+
+  /** Entidades activas del catálogo, más la que el producto ya tiene asignada aunque esté inactiva. */
+  opcionesActivas<T extends { id: string; activo: boolean }>(lista: T[], idActual: string | null | undefined): T[] {
+    return lista.filter((x) => x.activo !== false || x.id === idActual);
+  }
   cargando = signal<boolean>(true);
 
   // Filtros

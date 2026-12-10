@@ -71,7 +71,7 @@ interface VentaVista {
                 <td class="text-right"><div class="row-actions">
                   <button class="btn-action action-document" type="button" (click)="imprimirComprobante(sale)" title="Abrir comprobante para imprimir">Comprobante</button>
                   @if (sale.estado === 'confirmada' && esPropietario()) {
-                    <button class="btn-action action-return" type="button" (click)="abrirDevolucion(sale)" title="Registrar devolución parcial de productos (HU-51)">Devolución</button>
+                    <button class="btn-action action-return" type="button" (click)="abrirDevolucion(sale)" title="Registrar devolución parcial de productos">Devolución</button>
                     <button class="btn-action action-danger" type="button" (click)="abrirAnulacion(sale)">Anular</button>
                   }
                 </div></td>
@@ -136,7 +136,7 @@ interface VentaVista {
         <section class="operation-modal narrow-modal" role="dialog" aria-modal="true" aria-labelledby="return-title" (click)="$event.stopPropagation()">
           <header class="modal-heading">
             <div>
-              <h2 id="return-title">Devolución de productos · {{ ventaSeleccionada()?.id }} (HU-51)</h2>
+              <h2 id="return-title">Devolución de productos · {{ ventaSeleccionada()?.id }}</h2>
               <p>Selecciona el producto y las unidades devueltas por el cliente para reintegrarlas al inventario.</p>
             </div>
             <button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()">✕</button>

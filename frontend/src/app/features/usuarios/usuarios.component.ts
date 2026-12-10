@@ -185,7 +185,21 @@ import { RolUsuario, UsuarioSistema, UsuariosService } from '../../core/services
                 <label for="user-password">
                   {{ usuarioEditando ? 'Nueva contraseña (dejar vacío para mantener la actual)' : 'Contraseña inicial *' }}
                 </label>
-                <input id="user-password" type="password" class="form-control" formControlName="password" placeholder="Mínimo 6 caracteres" />
+                <input
+                  id="user-password"
+                  type="password"
+                  class="form-control"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  minlength="6"
+                  [attr.aria-invalid]="!!errorPassword()"
+                  [attr.aria-describedby]="errorPassword() ? 'user-password-error' : null"
+                  placeholder="Mínimo 6 caracteres"
+                  (input)="errorPassword.set('')"
+                />
+                @if (errorPassword()) {
+                  <small id="user-password-error" class="field-error" role="alert">{{ errorPassword() }}</small>
+                }
               </div>
             </div>
 
@@ -246,6 +260,7 @@ import { RolUsuario, UsuarioSistema, UsuariosService } from '../../core/services
     .reniec-status { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; }
     .reniec-ok { color: var(--state-success); }
     .reniec-warn { color: var(--text-secondary); }
+    .field-error { display: block; margin-top: 4px; color: var(--state-danger); font-size: 11.5px; font-weight: 600; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 16px; border-top: 1px solid var(--border-color); margin-top: 16px; }
     @media (max-width: 640px) { .metric-row, .form-grid-2 { grid-template-columns: 1fr; } .span-two { grid-column: auto; } }
   `],
@@ -274,6 +289,7 @@ export class UsuariosComponent implements OnInit {
   readonly consultandoDni = signal(false);
   readonly estadoReniec = signal('');
   readonly reniecExito = signal(false);
+  readonly errorPassword = signal('');
 
   usuarioEditando: UsuarioSistema | null = null;
 
@@ -350,6 +366,7 @@ export class UsuariosComponent implements OnInit {
     this.dniBusqueda.set('');
     this.estadoReniec.set('');
     this.reniecExito.set(false);
+    this.errorPassword.set('');
     const rolPersonal = this.roles().find((r) => !this.esRolPropietario(r.nombre)) ?? this.roles()[0];
     this.usuarioForm.reset(
       u
@@ -420,10 +437,17 @@ export class UsuariosComponent implements OnInit {
   guardarUsuario(): void {
     if (this.usuarioForm.invalid) return;
     const val = this.usuarioForm.getRawValue();
-    if (!this.usuarioEditando && val.password.trim().length < 6) {
-      this.notificar('La contraseña inicial debe tener al menos 6 caracteres.', true);
+    const pwd = val.password.trim();
+    if ((!this.usuarioEditando && pwd.length < 6) || (this.usuarioEditando && pwd.length > 0 && pwd.length < 6)) {
+      const msg = this.usuarioEditando
+        ? 'La nueva contraseña debe tener al menos 6 caracteres (o déjala vacía para conservar la actual).'
+        : 'La contraseña inicial debe tener al menos 6 caracteres.';
+      this.errorPassword.set(msg);
+      this.notificar(msg, true);
+      document.getElementById('user-password')?.focus();
       return;
     }
+    this.errorPassword.set('');
     this.guardando.set(true);
     const payload = {
       nombres: val.nombres.trim(),

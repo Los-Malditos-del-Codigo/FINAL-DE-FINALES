@@ -130,15 +130,15 @@ interface CompraVista {
           <form [formGroup]="proveedorForm" (ngSubmit)="guardarProveedor()">
             <div class="form-grid-2">
               <div class="form-group">
-                <label for="provider-doc">DNI / RUC <span class="optional-label">(autocompleta RENIEC)</span></label>
+                <label for="provider-doc">RUC <i>*</i> <span class="optional-label">(11 dígitos SUNAT; 8 dígitos consulta DNI)</span></label>
                 <div class="doc-lookup-row">
-                  <input id="provider-doc" class="form-control" formControlName="documento" inputmode="numeric" maxlength="11" placeholder="8 dígitos (DNI) u 11 (RUC)" (input)="alCambiarDocumentoProveedor($event)" />
+                  <input id="provider-doc" class="form-control" formControlName="documento" inputmode="numeric" maxlength="11" autocomplete="off" [attr.aria-invalid]="!!estadoReniec() && !reniecExito()" [attr.aria-describedby]="estadoReniec() ? 'provider-doc-status' : null" placeholder="11 dígitos (RUC) u 8 (consulta DNI)" (input)="alCambiarDocumentoProveedor($event)" />
                   <button type="button" class="btn btn-secondary btn-lookup" [disabled]="consultandoDoc() || (proveedorForm.controls.documento.value.length !== 8 && proveedorForm.controls.documento.value.length !== 11)" (click)="buscarDocumentoProveedorManual()">
-                    {{ consultandoDoc() ? 'Buscando…' : 'RENIEC' }}
+                    {{ consultandoDoc() ? 'Buscando…' : 'SUNAT / RENIEC' }}
                   </button>
                 </div>
                 @if (estadoReniec()) {
-                  <small class="reniec-status" [class.reniec-ok]="reniecExito()" [class.reniec-warn]="!reniecExito()">{{ estadoReniec() }}</small>
+                  <small id="provider-doc-status" class="reniec-status" [class.reniec-ok]="reniecExito()" [class.reniec-warn]="!reniecExito() && !errorRucProveedor()" [class.reniec-error]="errorRucProveedor()" role="status">{{ estadoReniec() }}</small>
                 }
               </div>
               <div class="form-group"><label for="provider-phone">Teléfono</label><input id="provider-phone" class="form-control" formControlName="telefono" placeholder="Teléfono de contacto" /></div>
@@ -158,7 +158,7 @@ interface CompraVista {
           <header class="modal-heading"><div><h2 id="purchase-title">Registrar compra</h2><p>La recepción confirmada genera movimientos de entrada.</p></div><button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header>
           <div class="form-group"><label for="purchase-supplier">Proveedor <i>*</i></label><select id="purchase-supplier" class="form-control" [value]="proveedorSeleccionado()" (change)="proveedorSeleccionado.set($any($event.target).value)"><option value="">Seleccionar proveedor activo</option>@for (provider of proveedoresActivosLista; track provider.id) {<option [value]="provider.id">{{ provider.nombre }}</option>}</select></div>
           <div class="item-entry-grid">
-            <div class="form-group"><label for="purchase-product">Producto</label><select id="purchase-product" class="form-control" [value]="productoSeleccionado()" (change)="productoSeleccionado.set($any($event.target).value)"><option value="">Seleccionar producto</option>@for (product of productos(); track product.id) {<option [value]="product.id">{{ product.codigo }} · {{ product.nombre }}</option>}</select></div>
+            <div class="form-group"><label for="purchase-product">Producto</label><select id="purchase-product" class="form-control" [value]="productoSeleccionado()" (change)="productoSeleccionado.set($any($event.target).value)"><option value="">Seleccionar producto</option>@for (product of productosActivos; track product.id) {<option [value]="product.id">{{ product.codigo }} · {{ product.nombre }}</option>}</select></div>
             <div class="form-group"><label for="purchase-quantity">Cantidad</label><input id="purchase-quantity" class="form-control" type="number" min="1" step="1" [value]="cantidadItem()" (input)="cantidadItem.set(+$any($event.target).value)" /></div>
             <div class="form-group"><label for="purchase-cost">Costo unitario (S/)</label><input id="purchase-cost" class="form-control" type="number" min="0" step="0.01" [value]="costoItem()" (input)="costoItem.set(+$any($event.target).value)" /></div>
             <button class="btn btn-secondary add-line" type="button" (click)="agregarLineaCompra()"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Agregar</button>
@@ -244,7 +244,7 @@ interface CompraVista {
     .modal-backdrop { position:fixed; inset:0; z-index:1200; display:grid; place-items:center; padding:20px; background:rgba(18,28,34,.46); }
     .operation-modal { width:min(620px,100%); max-height:min(92vh,900px); overflow:auto; padding:22px; background:var(--surface-card); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:0 18px 48px rgba(16,24,40,.2); }
     .purchase-modal { width:min(850px,100%); }.modal-heading { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }.modal-heading h2 { margin:0; font-size:20px; }.modal-heading p { margin-top:5px; color:var(--text-secondary); font-size:13px; }
-    .icon-close { width:32px; height:32px; border:1px solid var(--border-color); border-radius:4px; background:#fff; font-size:22px; cursor:pointer; }.optional-label { color:var(--text-muted); font-weight:400; }.doc-lookup-row { display:flex; gap:6px; align-items:center; }.doc-lookup-row input { flex:1; min-width:0; }.btn-lookup { height:38px; padding:0 12px; white-space:nowrap; font-size:12px; font-weight:600; }.reniec-status { display:block; margin-top:4px; font-size:11.5px; font-weight:600; }.reniec-ok { color:var(--state-success); }.reniec-warn { color:var(--text-secondary); }.form-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }.span-two { grid-column:span 2; }.form-group i { color:var(--state-danger); font-style:normal; }
+    .icon-close { width:32px; height:32px; border:1px solid var(--border-color); border-radius:4px; background:#fff; font-size:22px; cursor:pointer; }.optional-label { color:var(--text-muted); font-weight:400; }.doc-lookup-row { display:flex; gap:6px; align-items:center; }.doc-lookup-row input { flex:1; min-width:0; }.btn-lookup { height:38px; padding:0 12px; white-space:nowrap; font-size:12px; font-weight:600; }.reniec-status { display:block; margin-top:4px; font-size:11.5px; font-weight:600; }.reniec-ok { color:var(--state-success); }.reniec-warn { color:var(--text-secondary); }.reniec-error { color:var(--state-danger); }.form-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }.span-two { grid-column:span 2; }.form-group i { color:var(--state-danger); font-style:normal; }
     .modal-actions { display:flex; justify-content:flex-end; gap:9px; padding-top:16px; border-top:1px solid var(--border-color); margin-top:16px; }.item-entry-grid { display:grid; grid-template-columns:minmax(180px,1fr) 100px 150px auto; align-items:end; gap:10px; }.add-line { height:38px; margin-bottom:16px; white-space:nowrap; }
     .lines-table-wrap { overflow:auto; max-height:200px; border:1px solid var(--border-color); border-radius:var(--radius-sm); }.compact-table { min-width:550px; }.compact-table th,.compact-table td { padding:9px 10px; }.attachment-box { padding:14px 0; }.attachment-box label { display:block; margin-bottom:7px; font-weight:600; }.attachment-box input { max-width:100%; }.attachment-box p { margin-top:5px; color:var(--text-muted); font-size:12px; }.attachment-box ul { margin:8px 0 0; list-style:none; }.attachment-box li { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid var(--border-color); font-size:12px; }
     .purchase-footer { justify-content:space-between; align-items:center; }.purchase-footer strong { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--text-secondary); }.purchase-footer strong span { color:var(--text-primary); font:600 19px var(--font-mono); }.purchase-footer div { display:flex; gap:8px; }
@@ -275,6 +275,7 @@ export class ComprasComponent implements OnInit {
   readonly consultandoDoc = signal(false);
   readonly estadoReniec = signal('');
   readonly reniecExito = signal(false);
+  readonly errorRucProveedor = signal(false);
   readonly proveedorSeleccionado = signal('');
   readonly productoSeleccionado = signal('');
   readonly cantidadItem = signal(1);
@@ -316,6 +317,7 @@ export class ComprasComponent implements OnInit {
   proveedoresCargadosVista(): boolean { return this.proveedoresCargados; }
   get proveedoresActivos(): number { return this.proveedores().filter((item) => item.activo).length; }
   get proveedoresActivosLista(): Proveedor[] { return this.proveedores().filter((item) => item.activo); }
+  get productosActivos(): Producto[] { return this.productos().filter((item) => item.activo); }
   get comprasPendientes(): number { return this.compras().filter((item) => item.estado === 'pendiente').length; }
   get comprasRecibidas(): number { return this.compras().filter((item) => item.estado === 'recibida').length; }
   get totalBorradorCompra(): number { return this.lineasCompra().reduce((sum, line) => sum + line.cantidad * line.costoUnitario, 0); }
@@ -343,6 +345,7 @@ export class ComprasComponent implements OnInit {
     this.proveedorEditando = item;
     this.estadoReniec.set('');
     this.reniecExito.set(false);
+    this.errorRucProveedor.set(false);
     this.consultandoDoc.set(false);
     this.proveedorForm.reset(item ? {
       nombre: item.nombre,
@@ -360,6 +363,7 @@ export class ComprasComponent implements OnInit {
     input.value = limpio;
     this.proveedorForm.controls.documento.setValue(limpio);
     this.estadoReniec.set('');
+    this.errorRucProveedor.set(false);
     if (limpio.length === 8 || limpio.length === 11) {
       await this.consultarReniecProveedor(limpio);
     }
@@ -396,15 +400,28 @@ export class ComprasComponent implements OnInit {
     if (this.proveedorForm.invalid) return;
     const values = this.proveedorForm.getRawValue();
     const documento = values.documento.trim();
-    if (documento && !/^\d{11}$/.test(documento)) {
-      // Se muestra dentro del modal, bajo el campo DNI / RUC.
+    if (!/^\d{11}$/.test(documento)) {
       this.reniecExito.set(false);
-      this.estadoReniec.set('Para registrar al proveedor ingresa su RUC de 11 dígitos (el DNI solo sirve para consultar el nombre).');
+      this.errorRucProveedor.set(true);
+      this.estadoReniec.set(
+        !documento
+          ? 'El RUC de 11 dígitos es obligatorio para registrar al proveedor.'
+          : 'Para registrar al proveedor ingresa su RUC de 11 dígitos (el DNI solo sirve para consultar el nombre).'
+      );
+      document.getElementById('provider-doc')?.focus();
       return;
     }
+    if (this.proveedores().some((p) => p.id !== this.proveedorEditando?.id && p.ruc === documento)) {
+      this.reniecExito.set(false);
+      this.errorRucProveedor.set(true);
+      this.estadoReniec.set('Ya existe un proveedor registrado con este RUC.');
+      document.getElementById('provider-doc')?.focus();
+      return;
+    }
+    this.errorRucProveedor.set(false);
     const dto = {
       nombre: values.nombre.trim(),
-      ruc: values.documento.trim() || null,
+      ruc: documento,
       telefono: values.telefono.trim() || null,
       email: values.correo.trim() || null,
       direccion: values.direccion.trim() || null,
@@ -419,7 +436,13 @@ export class ComprasComponent implements OnInit {
         this.modalProveedor.set(false);
         this.notificar(this.proveedorEditando ? 'Proveedor actualizado.' : 'Proveedor agregado al directorio.');
       },
-      error: (error) => this.notificar(error?.error?.mensaje ?? 'No se pudo guardar el proveedor.', true),
+      error: (error) => {
+        const msg = error?.error?.mensaje ?? 'No se pudo guardar el proveedor.';
+        this.reniecExito.set(false);
+        this.errorRucProveedor.set(true);
+        this.estadoReniec.set(msg);
+        this.notificar(msg, true);
+      },
     });
   }
 
@@ -452,7 +475,7 @@ export class ComprasComponent implements OnInit {
   }
 
   agregarLineaCompra(): void {
-    const product = this.productos().find((item) => item.id === this.productoSeleccionado());
+    const product = this.productosActivos.find((item) => item.id === this.productoSeleccionado());
     const quantity = this.cantidadItem();
     const cost = this.costoItem();
     if (!product || !Number.isInteger(quantity) || quantity < 1 || cost < 0 || !Number.isFinite(cost)) {

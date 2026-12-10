@@ -76,7 +76,7 @@ interface VentaVista {
                   }
                 </div></td>
               </tr>
-              @if (sale.estado === 'anulada') { <tr class="detail-row"><td colspan="7"><strong>Motivo de anulación:</strong> {{ sale.motivoAnulacion }}</td></tr> }
+              @if (sale.estado === 'anulada') { <tr class="detail-row"><td colspan="7"><strong>Motivo de anulación:</strong> {{ sale.motivoAnulacion || 'Sin motivo especificado' }}</td></tr> }
             } @empty { <tr><td colspan="7" class="empty-cell">Todavía no hay ventas registradas.</td></tr> }
           </tbody>
         </table>
@@ -112,7 +112,7 @@ interface VentaVista {
           <div class="form-group"><label for="sale-customer">Nombres y apellidos / Razón social <span class="optional-label">(se rellena con el DNI)</span></label><input id="sale-customer" class="form-control" placeholder="Se autocompleta al ingresar el DNI o escríbelo manualmente" [value]="cliente()" (input)="cliente.set($any($event.target).value)" /></div>
           <div class="form-group"><label for="sale-notes">Observaciones <span class="optional-label">(opcional)</span></label><input id="sale-notes" class="form-control" placeholder="Nota para el comprobante" [value]="observaciones()" (input)="observaciones.set($any($event.target).value)" /></div>
           <div class="sale-entry-grid">
-            <div class="form-group"><label for="sale-product">Producto</label><select id="sale-product" class="form-control" [value]="productoSeleccionado()" (change)="seleccionarProducto($any($event.target).value)"><option value="">Seleccionar producto</option>@for (product of productos(); track product.id) {<option [value]="product.id" [disabled]="stockDisponible(product.id) <= 0">{{ product.codigo }} · {{ product.nombre }} ({{ stockDisponible(product.id) }} disp.)</option>}</select></div>
+            <div class="form-group"><label for="sale-product">Producto</label><select id="sale-product" class="form-control" [value]="productoSeleccionado()" (change)="seleccionarProducto($any($event.target).value)"><option value="">Seleccionar producto</option>@for (product of productosActivos; track product.id) {<option [value]="product.id" [disabled]="stockDisponible(product.id) <= 0">{{ product.codigo }} · {{ product.nombre }} ({{ stockDisponible(product.id) }} disp.)</option>}</select></div>
             <div class="form-group"><label for="sale-quantity">Cantidad</label><input id="sale-quantity" class="form-control" type="number" min="1" step="1" [value]="cantidadItem()" (input)="cantidadItem.set(+$any($event.target).value)" /></div>
             <div class="form-group"><label for="sale-price">Precio unitario (S/)</label><input id="sale-price" class="form-control" type="number" min="0.01" step="0.01" [value]="precioItem()" (input)="precioItem.set(+$any($event.target).value)" /></div>
             <button class="btn btn-secondary add-line" type="button" (click)="agregarLinea()"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Agregar</button>
@@ -250,7 +250,7 @@ export class VentasComponent implements OnInit {
 
   ngOnInit(): void {
     this.refrescarVentas();
-    this.productosApi.listar().subscribe({ next: (items) => this.productos.set(items), error: () => this.notificar('No fue posible cargar el catálogo de productos.', true) });
+    this.productosApi.listar({ includeInactivos: true }).subscribe({ next: (items) => this.productos.set(items), error: () => this.notificar('No fue posible cargar el catálogo de productos.', true) });
     this.recargarInventario();
     // Acceso directo "Nueva venta" desde el menú lateral (?nuevo=1)
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -260,6 +260,7 @@ export class VentasComponent implements OnInit {
     });
   }
 
+  get productosActivos(): Producto[] { return this.productos().filter((item) => item.activo); }
   get ventasConfirmadas(): number { return this.ventas().filter((sale) => sale.estado === 'confirmada').length; }
   get totalIngresos(): number { return this.ventas().filter((sale) => sale.estado === 'confirmada').reduce((sum, sale) => sum + sale.total, 0); }
   get totalBorrador(): number { return this.lineas().reduce((sum, line) => sum + line.cantidad * line.precioUnitario, 0); }
@@ -319,14 +320,14 @@ export class VentasComponent implements OnInit {
 
   seleccionarProducto(id: string): void {
     this.productoSeleccionado.set(id);
-    const product = this.productos().find((item) => item.id === id);
+    const product = this.productosActivos.find((item) => item.id === id);
     this.precioItem.set(product?.precioVenta ?? 0);
   }
 
   stockDisponible(productoId: string): number { return this.inventarios().find((item) => item.productoId === productoId)?.stockActual ?? 0; }
 
   agregarLinea(): void {
-    const product = this.productos().find((item) => item.id === this.productoSeleccionado());
+    const product = this.productosActivos.find((item) => item.id === this.productoSeleccionado());
     const quantity = this.cantidadItem();
     const price = this.precioItem();
     if (!product || !Number.isInteger(quantity) || quantity < 1 || price <= 0 || !Number.isFinite(price)) { this.notificar('Selecciona producto e indica cantidad y precio válidos.', true); return; }
@@ -440,7 +441,11 @@ export class VentasComponent implements OnInit {
     if (!sale || !reason) return;
     this.guardando.set(true);
     try {
-      await firstValueFrom(this.ventasApi.anular(sale.id, reason, crypto.randomUUID()));
+      const detalle = await firstValueFrom(this.ventasApi.anular(sale.id, reason, crypto.randomUUID()));
+      const motivoGuardado = detalle.motivoAnulacion?.trim() || reason;
+      this.ventas.update((lista) =>
+        lista.map((v) => (v.id === sale.id ? { ...v, estado: 'anulada', motivoAnulacion: motivoGuardado } : v))
+      );
       this.refrescarVentas(); this.recargarInventario(); this.modalAnulacion.set(false); this.notificar(`Venta ${sale.id} anulada y stock reintegrado.`);
     } catch (error: any) { this.notificar(error?.error?.mensaje ?? 'No se pudo anular la venta.', true); }
     finally { this.guardando.set(false); }
@@ -535,18 +540,37 @@ export class VentasComponent implements OnInit {
         const product = this.productos().find((item) => item.id === line.productoId);
         return { productoId: line.productoId, codigo: product?.codigo ?? '—', producto: product?.nombre ?? 'Producto', cantidad: line.cantidad, costoUnitario: 0, precioUnitario: line.precioUnitario, devuelta: devueltas[line.productoId] ?? 0 };
       });
-      return { ...sale, items };
+      return {
+        ...sale,
+        motivoAnulacion: detalle.motivoAnulacion?.trim() || sale.motivoAnulacion,
+        items,
+      };
     } catch { return sale; }
   }
 
   private refrescarVentas(): void {
     this.ventasApi.listar({ sortBy: 'fecha', sortDir: 'desc', size: 100 }).subscribe({
-      next: (page) => this.ventas.set(page.content.map((item) => this.aVista(item))),
+      next: (page) => {
+        const vistas = page.content.map((item) => this.aVista(item));
+        this.ventas.set(vistas);
+        for (const anul of vistas.filter((v) => v.estado === 'anulada' && !v.motivoAnulacion)) {
+          this.ventasApi.obtenerPorId(anul.id).subscribe({
+            next: (detalle) => {
+              const motivo = detalle.motivoAnulacion?.trim() ?? '';
+              if (!motivo) return;
+              this.ventas.update((lista) =>
+                lista.map((v) => (v.id === anul.id ? { ...v, motivoAnulacion: motivo } : v))
+              );
+            },
+            error: () => { /* noop */ },
+          });
+        }
+      },
       error: () => this.notificar('No fue posible cargar el historial de ventas.', true),
     });
   }
 
-  private aVista(item: { id: string; fecha: string; estado: string; total: number; observacion: string | null; cantidadItems: number }): VentaVista {
+  private aVista(item: { id: string; fecha: string; estado: string; total: number; observacion: string | null; cantidadItems: number; motivoAnulacion?: string | null }): VentaVista {
     const parsed = this.parseObservacion(item.observacion);
     return {
       id: item.id,
@@ -554,7 +578,7 @@ export class VentasComponent implements OnInit {
       estado: item.estado === 'ANULADA' ? 'anulada' : 'confirmada',
       cantidadItems: item.cantidadItems,
       total: item.total,
-      motivoAnulacion: '',
+      motivoAnulacion: item.motivoAnulacion?.trim() ?? '',
       items: [],
       ...parsed,
     };

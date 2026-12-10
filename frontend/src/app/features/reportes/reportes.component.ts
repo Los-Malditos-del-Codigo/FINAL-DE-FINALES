@@ -259,7 +259,10 @@ export class ReportesComponent implements OnInit {
   }
 
   get totalFiltrado(): number {
-    return this.filasFiltradas.reduce((sum, fila) => sum + fila.monto, 0);
+    // Los registros anulados se listan, pero no suman en el total (HU-24).
+    return this.filasFiltradas
+      .filter((fila) => !fila.estado?.toLowerCase().startsWith('anulad'))
+      .reduce((sum, fila) => sum + fila.monto, 0);
   }
 
   private readonly route = inject(ActivatedRoute);

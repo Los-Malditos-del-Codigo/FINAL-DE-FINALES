@@ -809,9 +809,11 @@ export class ProductoWizardComponent implements OnInit {
   }
 
   cargarCatalogos(): void {
-    this.catalogoService.getCategorias().subscribe((c) => this.categorias.set(c));
-    this.catalogoService.getMarcas().subscribe((m) => this.marcas.set(m));
-    this.catalogoService.getUnidades().subscribe((u) => {
+    // Las entidades inactivas no se ofrecen al registrar nuevos productos (HU-06).
+    this.catalogoService.getCategorias().subscribe((c) => this.categorias.set(c.filter((x) => x.activo !== false)));
+    this.catalogoService.getMarcas().subscribe((m) => this.marcas.set(m.filter((x) => x.activo !== false)));
+    this.catalogoService.getUnidades().subscribe((todas) => {
+      const u = todas.filter((x) => x.activo !== false);
       this.unidades.set(u);
       if (!this.wizardData.unidadMedidaId && u.length > 0) {
         this.wizardData.unidadMedidaId = u[0].id;

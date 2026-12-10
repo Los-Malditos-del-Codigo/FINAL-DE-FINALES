@@ -126,7 +126,7 @@ interface CompraVista {
     @if (modalProveedor()) {
       <div class="modal-backdrop" (click)="cerrarModales()">
         <section class="operation-modal" role="dialog" aria-modal="true" aria-labelledby="provider-title" (click)="$event.stopPropagation()">
-          <header class="modal-heading"><div><h2 id="provider-title">{{ proveedorEditando ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2><p>Ingresa el DNI (8 dígitos) o RUC (11 dígitos) para autocompletar con RENIEC / SUNAT.</p></div><button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header>
+          <header class="modal-heading"><div><h2 id="provider-title">{{ proveedorEditando ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2><p>Ingresa el RUC (11 dígitos) para autocompletar con SUNAT. Un DNI solo sirve para consultar el nombre en RENIEC.</p></div><button class="icon-close" type="button" aria-label="Cerrar" (click)="cerrarModales()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></header>
           <form [formGroup]="proveedorForm" (ngSubmit)="guardarProveedor()">
             <div class="form-grid-2">
               <div class="form-group">
@@ -395,6 +395,13 @@ export class ComprasComponent implements OnInit {
   guardarProveedor(): void {
     if (this.proveedorForm.invalid) return;
     const values = this.proveedorForm.getRawValue();
+    const documento = values.documento.trim();
+    if (documento && !/^\d{11}$/.test(documento)) {
+      // Se muestra dentro del modal, bajo el campo DNI / RUC.
+      this.reniecExito.set(false);
+      this.estadoReniec.set('Para registrar al proveedor ingresa su RUC de 11 dígitos (el DNI solo sirve para consultar el nombre).');
+      return;
+    }
     const dto = {
       nombre: values.nombre.trim(),
       ruc: values.documento.trim() || null,

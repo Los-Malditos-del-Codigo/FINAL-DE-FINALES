@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../../environments/environment';
 
@@ -34,23 +34,25 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return throwError(() => error);
   };
 
+  // Token vencido: no se envía la petición; se cierra la sesión y se vuelve al login.
   if (!isLoginReq && authService.token && !authService.isTokenValid()) {
-    return authService.renovarSesionAutomatica().pipe(
-      switchMap((sesion) => sendWithToken(sesion.token)),
-      catchError((err: HttpErrorResponse) => normalizeError(err))
+    authService.cerrarSesionPorExpiracion();
+    return throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 401,
+          statusText: 'Unauthorized',
+          url: req.url,
+          error: { mensaje: 'Tu sesión expiró. Inicia sesión nuevamente.' },
+        })
     );
   }
 
   return sendWithToken(authService.token).pipe(
     catchError((error: HttpErrorResponse) => {
+      // El backend rechazó el token (vencido o inválido): cerrar sesión.
       if (error.status === 401 && !isLoginReq) {
-        return authService.renovarSesionAutomatica().pipe(
-          switchMap((sesion) => sendWithToken(sesion.token)),
-          catchError((err: HttpErrorResponse) => {
-            authService.logout();
-            return normalizeError(err);
-          })
-        );
+        authService.cerrarSesionPorExpiracion();
       }
       return normalizeError(error);
     })

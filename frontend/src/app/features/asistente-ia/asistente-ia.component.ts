@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { AsistenteIaService, ConversacionIA, MensajeIA } from '../../core/services/asistente-ia.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ProductoService } from '../../core/services/producto.service';
 import { InventarioService } from '../../core/services/inventario.service';
 import { VentaService } from '../../core/services/venta.service';
@@ -231,7 +232,7 @@ const SUGERENCIAS: { texto: string; fuentes: FuenteSistema[] }[] = [
               </label>
               <div class="data-toggles" role="group" aria-label="Incluir datos del sistema">
                 <span class="data-label">Datos:</span>
-                @for (f of fuentes; track f.id) {
+                @for (f of fuentesDisponibles(); track f.id) {
                   <button type="button" class="data-chip" [class.on]="fuentesActivas().has(f.id)" [attr.aria-pressed]="fuentesActivas().has(f.id)" (click)="alternarFuente(f.id)">{{ f.etiqueta }}</button>
                 }
               </div>
@@ -632,6 +633,7 @@ const SUGERENCIAS: { texto: string; fuentes: FuenteSistema[] }[] = [
 })
 export class AsistenteIaComponent implements OnInit {
   private readonly api = inject(AsistenteIaService);
+  private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -645,7 +647,10 @@ export class AsistenteIaComponent implements OnInit {
   private readonly entrada = viewChild<ElementRef<HTMLTextAreaElement>>('entrada');
 
   readonly aceptados = ACEPTADOS;
-  readonly fuentes = FUENTES;
+  readonly esPropietario = computed(() => this.authService.rol()?.nombre === 'propietario');
+  readonly fuentesDisponibles = computed(() =>
+    this.esPropietario() ? FUENTES : FUENTES.filter((f) => f.id !== 'compras')
+  );
   readonly sugerencias = SUGERENCIAS;
 
   readonly conversaciones = signal<ConversacionIA[]>([]);
@@ -982,6 +987,9 @@ export class AsistenteIaComponent implements OnInit {
 
   private detectarFuentes(texto: string, seleccionadas: Set<FuenteSistema>): Set<FuenteSistema> {
     const res = new Set<FuenteSistema>(seleccionadas);
+    if (!this.esPropietario()) {
+      res.delete('compras');
+    }
     const t = texto.toLowerCase();
     if (/(producto|inventario|stock|llanta|aceite|lubricante|bater[ií]a|cat[aá]logo|repuesto|agotado|portafolio)/i.test(t)) {
       res.add('inventario');
@@ -989,7 +997,7 @@ export class AsistenteIaComponent implements OnInit {
     if (/(venta|ingreso|cliente|factur|comprobante|ticket|cobro)/i.test(t)) {
       res.add('ventas');
     }
-    if (/(compra|proveedor|abastecimiento|reposici[oó]n|pedido)/i.test(t)) {
+    if (this.esPropietario() && /(compra|proveedor|abastecimiento|reposici[oó]n|pedido)/i.test(t)) {
       res.add('compras');
     }
     if (/(taller|servicio|atenci[oó]n|veh[ií]culo|mantenimiento|alineamiento|balanceo|freno)/i.test(t)) {
@@ -1032,7 +1040,7 @@ export class AsistenteIaComponent implements OnInit {
         return `Ventas (${page.content.length} más recientes)\nid;fecha;estado;total_soles;items\n${filas.join('\n')}`;
       });
     }
-    if (sel.has('compras')) {
+    if (sel.has('compras') && this.esPropietario()) {
       await intentar('compras', async () => {
         const page = await firstValueFrom(this.comprasApi.listar({ size: 200 } as any));
         const filas = page.content.map((c) => [c.id, c.fecha, c.proveedorNombre, c.estado, c.total, c.cantidadItems].join(';'));

@@ -14,6 +14,7 @@ export interface VentaResumen {
   observacion: string | null;
   cantidadItems: number;
   usuarioId: string;
+  motivoAnulacion?: string | null;
 }
 
 export interface VentaDetalle extends VentaResumen {
@@ -34,6 +35,7 @@ export interface VentaResumenApi {
   observacion: string | null;
   cantidad_items: number;
   usuario_id: string;
+  motivo_anulacion?: string | null;
 }
 
 export interface VentaDetalleApi extends VentaResumenApi {
@@ -84,6 +86,7 @@ export function mapVentaResumenFromApi(api: VentaResumenApi): VentaResumen {
     observacion: api.observacion,
     cantidadItems: api.cantidad_items,
     usuarioId: api.usuario_id,
+    motivoAnulacion: api.motivo_anulacion ?? null,
   };
 }
 

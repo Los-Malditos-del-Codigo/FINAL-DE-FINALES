@@ -4,21 +4,11 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductoService } from '../../../core/services/producto.service';
 import { InventarioService } from '../../../core/services/inventario.service';
+import { ProveedorService } from '../../../core/services/proveedor.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Producto } from '../../../core/models/producto.model';
 import { Inventario } from '../../../core/models/inventario.model';
 import { CurrencyPenPipe } from '../../../shared/pipes/currency-pen.pipe';
-
-// Lista de referencia para proveedores (sin CRUD, tal como se solicitó)
-const PROVEEDORES_REFERENCIALES = [
-  'Distribuidora Michelin del Perú S.A.',
-  'Goodyear del Perú S.A.',
-  'Bridgestone Tire Latin America',
-  'Castrol Lubricantes - Distribuidor Central',
-  'Robert Bosch del Perú S.A.',
-  'Baterías Etna Fábrica Nacional',
-  'Importaciones Vulcanizadoras Lima E.I.R.L.',
-];
 
 /** Motivos que alteran el stock base: reservados al Propietario (control de acceso por rol). */
 const MOTIVOS_SOLO_PROPIETARIO = ['Carga inicial de existencias', 'Ajuste de inventario'];
@@ -175,7 +165,7 @@ const MOTIVOS_SOLO_PROPIETARIO = ['Carga inicial de existencias', 'Ajuste de inv
               <label for="proveedor">Proveedor Referencial (Opcional)</label>
               <select id="proveedor" class="form-control" formControlName="proveedor">
                 <option value="">-- Sin proveedor asociado / Ajuste interno --</option>
-                @for (prov of proveedores; track prov) {
+                @for (prov of proveedores(); track prov) {
                   <option [value]="prov">{{ prov }}</option>
                 }
               </select>
@@ -358,10 +348,11 @@ export class RegistrarEntradaComponent implements OnInit {
   readonly esPropietario = computed(() => this.authService.rol()?.nombre === 'propietario');
   private productoService = inject(ProductoService);
   private inventarioService = inject(InventarioService);
+  private proveedorService = inject(ProveedorService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  proveedores = PROVEEDORES_REFERENCIALES;
+  proveedores = signal<string[]>([]);
   productos = signal<Producto[]>([]);
   inventarios = signal<Inventario[]>([]);
 
@@ -387,6 +378,11 @@ export class RegistrarEntradaComponent implements OnInit {
   }
 
   cargarDatos(): void {
+    this.proveedorService.listar({ activo: true, size: 100 }).subscribe({
+      next: (lista) => this.proveedores.set(lista.filter((p) => p.activo).map((p) => p.nombre)),
+      error: () => this.proveedores.set([]),
+    });
+
     this.productoService.listar({ includeInactivos: false }).subscribe((prods) => {
       this.productos.set(prods);
 
